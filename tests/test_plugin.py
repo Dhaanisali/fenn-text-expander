@@ -22,7 +22,8 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import expander   # noqa: E402
+import expander
+import quick   # noqa: E402
 import fenn       # noqa: E402
 import main       # noqa: E402
 import store as st  # noqa: E402
@@ -417,6 +418,60 @@ class CaseCursorUndo(unittest.TestCase):
             self.assertFalse(x._key(expander.VK_BACK, 0x0E))
 
 
+class NewTokensAndSearch(unittest.TestCase):
+    def test_date_math(self):
+        settings = {"date_format": "%d/%m/%Y", "time_format": "%H:%M"}
+        when = datetime(2026, 12, 28, 9, 30)
+        self.assertEqual(st.fill("{date+7}", settings, when), "04/01/2027")
+        self.assertEqual(st.fill("{date-1}", settings, when), "27/12/2026")
+        self.assertEqual(st.fill("{date+2w:%d %b}", settings, when), "11 Jan")
+        self.assertEqual(st.fill("{datetime+1}", settings, when), "29/12/2026 09:30")
+        self.assertEqual(st.fill("{date}", settings, when), "28/12/2026")
+        self.assertEqual(st.fill("{date+99999}", settings, when), "{date+99999}")     # not a token
+        self.assertEqual(st.fill("{clipboard}", settings, when), "{clipboard}")       # filled when typed, never in previews
+
+    def test_clipboard_is_typed_as_it_is(self):
+        self.assertEqual(expander.plan("See {clipboard}.", "space", "a {cursor} b"), ("See a {cursor} b. ", 0))
+        self.assertEqual(expander.plan("{clipboard}: {cursor}!", "space", "x"), ("x: !", 1))
+        self.assertEqual(expander.match_case("{clipboard} ok", "/Ok"), "{clipboard} Ok")
+        self.assertEqual(expander.match_case("see {clipboard}", "/SEE"), "SEE {clipboard}")
+
+    def test_picker(self):
+        data = [("a", "/hi", "Hi there!", "#4EA8FF"), ("b", "/brb", "Be right back.", "#4EA8FF")]
+        p = quick.Picker(lambda q: [x for x in data if q in x[1]])
+        self.assertEqual(p.chosen(), "a")
+        p.key(quick.VK_DOWN)
+        self.assertEqual(p.chosen(), "b")
+        p.key(quick.VK_DOWN)
+        self.assertEqual(p.chosen(), "a")                           # wraps
+        for ch in "br\r\x08":                                       # control characters aren't typed
+            p.char(ch)
+        self.assertEqual((p.query, p.chosen()), ("br", "b"))
+        self.assertEqual(p.key(quick.VK_RETURN), "pick")
+        p.char("z")
+        self.assertIsNone(p.key(quick.VK_RETURN))                   # nothing to pick
+        p.key(quick.VK_BACK)
+        self.assertEqual(p.query, "br")
+        self.assertEqual(p.key(quick.VK_ESCAPE), "close")
+        self.assertEqual(quick.colorref("#102030"), 0x302010)
+
+    def test_insert_types_into_the_app_but_not_a_password_box(self):
+        for password, expected in ((False, [True]), (True, [False])):
+            done, sent = [], []
+            x = expander.Expander(lambda i, typed: "Hi {cursor}!", lambda i, ok: done.append(ok))
+            x.check_password = False
+            with mock.patch.object(expander.user32, "GetForegroundWindow", return_value=7), \
+                 mock.patch.object(expander.user32, "MessageBeep"), \
+                 mock.patch.object(expander, "_down", return_value=False), \
+                 mock.patch.object(expander.time, "sleep"), \
+                 mock.patch.object(expander, "classic_password_box", return_value=password), \
+                 mock.patch.object(x, "_window_ok", return_value=True), \
+                 mock.patch.object(expander, "send", side_effect=lambda ev, **k: sent.append(ev) or len(ev)):
+                x._insert("a", 7, None)
+            self.assertEqual(done, expected)
+            self.assertEqual(bool(sent), not password)
+
+
 class SafetyLists(unittest.TestCase):
     def test_skips(self):
         for exe in ("fenn.exe", "credentialuibroker.exe", "logonui.exe", "consent.exe"):
@@ -649,8 +704,11 @@ class Screens(Base):
     def test_confirm_states_render(self):
         c = self.controller()
         hi = c.store.by_shortcut("/hi")["id"]
+        self.assertNotIn(f"del:{hi}", ids(views.home(c)))           # deleting happens in the editor
+        c.open_editor(c.store.get(hi))
         c.confirm = f"del:{hi}"
-        self.assertIn(f"delyes:{hi}", ids(views.home(c)))
+        self.assertIn(f"delyes:{hi}", ids(views.editor(c)))
+        self.assertNotIn(f"del:{hi}", ids(views.editor(c)))          # one Delete button at a time
         c.go("settings")
         c.confirm = "reset"
         self.assertIn("resetyes", ids(views.settings(c)))
@@ -679,6 +737,41 @@ class Screens(Base):
 
 
 class Events(Base):
+    def test_hotkey_switches(self):
+        c = self.controller()
+        c.desk = mock.Mock()
+        c.desk.set_keys.return_value = []
+        c.apply()
+        c.desk.set_keys.assert_called_with(["search", "pause"])
+        c.on_event({"id": "hotkey:pause", "kind": "change", "value": False})
+        c.desk.set_keys.assert_called_with(["search"])
+        c.on_event({"id": "hotkey:nope", "kind": "change", "value": False})
+        self.assertNotIn("hotkey_nope", c.store.settings)
+        c.store.flush()
+        self.assertFalse(main.Controller(self.app, FakeExpander()).store.settings["hotkey_pause"])
+
+    def test_pause_hotkey_and_quick_search_results(self):
+        c = self.controller()
+        c.app.page_open = False
+        with mock.patch.object(c, "_send") as sent:
+            c.on_pause()
+            self.assertFalse(c.expander.running)
+            self.assertIn("pause-circle", str(sent.call_args_list))
+            c.on_pause()
+            self.assertTrue(c.expander.running)
+            c.on_pause()
+            c.on_event({"id": "enabled", "kind": "change", "value": True})      # the switch, not the hotkey
+        self.assertTrue(c.expander.running)
+        badges = [a.args[1]["badge"] for a in sent.call_args_list if a.args[0] == "badge"]
+        self.assertIsNone(badges[-1])
+        brb = c.store.by_shortcut("/brb")["id"]
+        c.store.record(brb)
+        found = c.find("")
+        self.assertEqual(found[0][0], brb)                          # recent first
+        self.assertEqual(len(found), len({x[0] for x in found}))
+        self.assertNotIn("/email", [x[1] for x in found])           # not filled in, so not typable
+        self.assertEqual(c.find("brb")[0][2], "Be right back.")
+
     def test_capitals_only_when_typed_differently_from_saved(self):
         c = self.controller()
         s = c.store.by_shortcut("/hi")

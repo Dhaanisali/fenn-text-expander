@@ -8,7 +8,7 @@ import json
 import re
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 EVERYDAY, BUSINESS, DEVELOPER, SPECIAL, CUSTOM = "everyday", "business", "developer", "special", "custom"
 
@@ -82,11 +82,13 @@ DEFAULT_SETTINGS = {
     "date_format": DATE_FORMATS[0],
     "time_format": TIME_FORMATS[0],
     "excluded": [],               # extra programs (exe names) where nothing expands
+    "hotkey_search": True,        # Ctrl+Alt+Shift+F
+    "hotkey_pause": True,         # Ctrl+Alt+Shift+P
 }
 
 MAX_SHORTCUT = 32
 MAX_TEXT = 20000
-TOKEN = re.compile(r"\{(date|time|datetime)(?::([^{}]*))?\}")
+TOKEN = re.compile(r"\{(date|time|datetime)(?:([+-]\d{1,4})(w?))?(?::([^{}]*))?\}")     # {date+7}, {date-2w:%d %b}
 
 
 def now_text(kind, fmt, when=None):
@@ -99,11 +101,12 @@ def now_text(kind, fmt, when=None):
 
 
 def fill(text, settings, when=None):
-    """Fills {date}, {time}, {datetime} and {date:%Y} style tokens at expansion time."""
-    when = when or datetime.now()
+    """Fills {date}, {time}, {datetime}, {date:%Y} and {date+7} / {date-2w} at expansion time."""
+    now = when or datetime.now()
 
     def sub(m):
-        kind, fmt = m.group(1), m.group(2)
+        kind, shift, weeks, fmt = m.groups()
+        when = now + timedelta(days=int(shift or 0) * (7 if weeks else 1))
         if fmt:
             return now_text("date", fmt, when)
         if kind == "datetime":
@@ -188,7 +191,7 @@ class Store:
     def _load_settings(self, raw):
         st = json.loads(json.dumps(DEFAULT_SETTINGS))
         if isinstance(raw, dict):
-            for k in ("enabled", "start_on"):
+            for k in ("enabled", "start_on", "hotkey_search", "hotkey_pause"):
                 st[k] = _bool(raw.get(k), st[k])
             if isinstance(raw.get("triggers"), list):
                 t = [x for x in TRIGGERS if x in raw["triggers"]]

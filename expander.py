@@ -23,6 +23,7 @@ administrator, so those windows are skipped instead of half-expanding.
 
 import ctypes
 import os
+import re
 import queue
 import threading
 import time
@@ -42,9 +43,10 @@ MODIFIERS = {VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN, 0x14, 0x90, 0x91, 
              0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5}
 NAVIGATION = set(range(0x21, 0x2F)) | {VK_ESCAPE} | set(range(0x70, 0x88))      # page/arrows/ins/del, F1-F24
 TRIGGER_KEYS = {VK_SPACE: "space", VK_TAB: "tab", VK_RETURN: "enter"}
-TRIGGER_TEXT = {"space": " ", "tab": "", "enter": ""}    # Space stays after the text; Tab/Enter are used up
+TRIGGER_TEXT = {"space": " ", "tab": "", "enter": "", "insert": ""}    # Space stays after the text; Tab/Enter are used up
 KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE = 0x0001, 0x0002, 0x0004
-CURSOR = "{cursor}"
+CURSOR, CLIPBOARD = "{cursor}", "{clipboard}"
+MAX_CLIPBOARD = 20000
 MARK = 0x46454E58                       # "FENX": tags our own SendInput events
 ES_PASSWORD = 0x0020
 BOUNDARY = set(" \t\r\n([{<\"'`,;")
@@ -254,24 +256,28 @@ def steps(text):
 def match_case(text, typed):
     """/HI types the text in capitals, /Hi with a capital first letter, /hi as it is."""
     letters = [c for c in typed if c.isalpha()]
-    parts = text.split(CURSOR)                       # never change the {cursor} marker itself
+    parts = re.split(r"(\{cursor\}|\{clipboard\})", text)    # never change the markers themselves
     if len(letters) > 1 and all(c.isupper() for c in letters):
-        parts = [p.upper() for p in parts]
+        parts = [p if p in (CURSOR, CLIPBOARD) else p.upper() for p in parts]
     elif letters and letters[0].isupper():
         for n, p in enumerate(parts):
+            if p in (CURSOR, CLIPBOARD):
+                continue
             i = next((i for i, c in enumerate(p) if c.isalpha()), None)
             if i is not None:
                 parts[n] = p[:i] + p[i].upper() + p[i + 1:]
                 break
-    return CURSOR.join(parts)
+    return "".join(parts)
 
 
-def plan(text, trigger):
-    """(text to type, Left presses after it) for a snippet, with {cursor} applied."""
+def plan(text, trigger, clip=""):
+    """(text to type, Left presses after it), with {cursor} and {clipboard} applied.
+    The copied text goes in last, so braces inside it are typed as they are."""
     before, found, after = text.partition(CURSOR)
+    before = before.replace(CLIPBOARD, clip)
     if not found:
-        return text + TRIGGER_TEXT[trigger], 0
-    after = after.replace(CURSOR, "")
+        return before + TRIGGER_TEXT[trigger], 0
+    after = after.replace(CURSOR, "").replace(CLIPBOARD, clip)
     return before + after, steps(after)              # with a cursor the trigger Space is dropped
 
 
@@ -305,6 +311,32 @@ def send(events, chunk=16, pause=0.004):
         if i + chunk < len(events):
             time.sleep(pause)
     return sent
+
+
+def read_clipboard():
+    """The text on the clipboard, or "". Called only for a snippet that has {clipboard}."""
+    if not IS_WINDOWS:
+        return ""
+    u, k = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
+    u.GetClipboardData.restype = k.GlobalLock.restype = ctypes.c_void_p
+    k.GlobalLock.argtypes = k.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    for _ in range(5):                      # another program may hold the clipboard for a moment
+        if u.OpenClipboard(None):
+            break
+        time.sleep(0.02)
+    else:
+        return ""
+    try:
+        handle = u.GetClipboardData(13)     # CF_UNICODETEXT
+        data = k.GlobalLock(handle) if handle else None
+        if not data:
+            return ""
+        try:
+            return ctypes.wstring_at(data)[:MAX_CLIPBOARD]
+        finally:
+            k.GlobalUnlock(handle)
+    finally:
+        u.CloseClipboard()
 
 
 class Matcher:
@@ -394,10 +426,19 @@ class Expander:
         self._thread = threading.Thread(target=self._hook_loop, args=(ready,), daemon=True, name="hook")
         self._thread.start()
         ready.wait(3)
-        if self.running and (self._worker is None or not self._worker.is_alive()):
+        if self.running:
+            self._start_worker()
+        return self.running
+
+    def _start_worker(self):
+        if self._worker is None or not self._worker.is_alive():
             self._worker = threading.Thread(target=self._work, daemon=True, name="typer")
             self._worker.start()
-        return self.running
+
+    def insert(self, sid, hwnd):
+        """Quick search picked a snippet: type it into `hwnd`. Works while expansion is off."""
+        self._start_worker()
+        self._jobs.put(("insert", sid, hwnd))
 
     def stop(self):
         if self._tid:
@@ -454,6 +495,11 @@ class Expander:
         return user32.CallNextHookEx(None, code, wparam, lparam)
 
     def _window_ok(self, hwnd):
+        pid = wintypes.DWORD()
+        if IS_WINDOWS and isinstance(hwnd, int):
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == os.getpid():                   # the quick search box is ours
+                return False
         name, elevated = window_info(hwnd)
         if name is None or name in ALWAYS_SKIP or name in self.excluded:
             return False
@@ -537,6 +583,11 @@ class Expander:
                     time.sleep(0.03)
                     send(keystrokes(typed))
                 continue
+            if job[0] == "insert":
+                if uia is None and IS_WINDOWS:
+                    uia = _UIA()
+                self._insert(job[1], job[2], uia)
+                continue
             _, (shortcut, sid), typed, trigger, hwnd, seen = job
             text = self.resolve(sid, typed)
             if self.check_password and IS_WINDOWS:
@@ -549,7 +600,7 @@ class Expander:
                      else [_key(VK_RETURN), _key(VK_RETURN, flags=KEYEVENTF_KEYUP)])   # give the key back
                 self.on_expanded(sid, False)
                 continue
-            text, back = plan(text, trigger)
+            text, back = plan(text, trigger, read_clipboard() if CLIPBOARD in text else "")
             events = keystrokes(text)
             vk = {"space": VK_SPACE, "tab": VK_TAB, "enter": VK_RETURN}[trigger]
             end = time.monotonic() + 0.25
@@ -566,3 +617,23 @@ class Expander:
             if ok and self._seen == seen:                  # nothing typed meanwhile: Backspace may undo it
                 self._undo = (hwnd, typed, steps(text) - back, back)
             self.on_expanded(sid, ok)
+
+    def _insert(self, sid, hwnd, uia):
+        end = time.monotonic() + 0.8
+        while (user32.GetForegroundWindow() != hwnd or any(map(_down, (VK_CONTROL, VK_MENU, VK_SHIFT, VK_RETURN)))) \
+                and time.monotonic() < end:
+            time.sleep(0.01)
+        time.sleep(0.08)                                   # let the app put the caret back
+        text = self.resolve(sid, None)
+        if (text is None or user32.GetForegroundWindow() != hwnd or not self._window_ok(hwnd)
+                or classic_password_box(hwnd) or (uia and uia.is_password())):
+            user32.MessageBeep(0x30)                       # same places as typing: never forced in
+            self.on_expanded(sid, False)
+            return
+        text, back = plan(text, "insert", read_clipboard() if CLIPBOARD in text else "")
+        events = keystrokes(text)
+        ok = send(events) == len(events)
+        if ok and back:
+            time.sleep(0.03)
+            ok = send(taps(VK_LEFT, back), chunk=2, pause=0.012) == 2 * back
+        self.on_expanded(sid, ok)

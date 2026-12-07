@@ -68,8 +68,8 @@ def setting_row(title, sub, control):
 def confirm_card(title, sub, yes_id, yes_label, no_id, no_label="Cancel"):
     return fenn.card([line([fenn.icon("warning", size=18, color=AMBER), fenn.text(title, bold=True)]),
                       label(sub),
-                      fenn.grid(2, [fenn.button(yes_id, yes_label, icon="check", primary=True, width=0),
-                                    fenn.button(no_id, no_label, width=0)], gap=6)], padding=12, gap=8)
+                      fenn.grid(2, [fenn.button(no_id, no_label, primary=True, width=0),
+                                    fenn.button(yes_id, yes_label, width=0)], gap=6)], padding=12, gap=8)
 
 
 def ago(ts, now=None):
@@ -148,45 +148,26 @@ def category_tabs(c):
     return labels, keys
 
 
-def mini_stat(value, name, icon, colour):
-    return fenn.column([line([fenn.icon(icon, size=14, color=colour), fenn.text(str(value), bold=True)], gap=5),
-                        fenn.text(name, size="small", color="dim")], gap=0)
-
-
-def snippet_row(c, s, cats_on, grouped=False):
+def snippet_row(c, s, cats_on):
     sid = s["id"]
     active = c.store.active(s, cats_on)
-    if c.confirm == f"del:{sid}":
-        return confirm_card(f"Delete {s['shortcut']}?",
-                            "You can restore it in Settings." if s["builtin"] else "This can't be undone.",
-                            f"delyes:{sid}", "Delete", "delno", "Keep")
     unset = s["personal"] and not s["text"]
     if unset:
-        preview, pcol = "Not set yet \u00b7 click the pencil to add yours", AMBER
+        preview, pcol = "Not set yet · click the pencil to add yours", AMBER
     else:
-        preview, pcol = short(st.fill(s["text"], c.store.settings).replace("{cursor}", "|") if "{" in s["text"] else s["text"], 64), "dim"
-    count = c.store.usage["counts"].get(sid, 0)
-    tags = [] if grouped else [c.store.category_name(s["category"])]
-    if count:
-        tags.append(f"used {count}\u00d7")
-    if not s["enabled"]:
-        tags.append("off")
-    elif not active and not unset:
-        tags.append("category off")
+        text = st.fill(s["text"], c.store.settings).replace("{cursor}", "|") if "{" in s["text"] else s["text"]
+        state = "Off · " if not s["enabled"] else ("" if active else "Category off · ")
+        preview, pcol = short(state + text, 52), "text" if active else "dim"
     # No rows inside the text column (a row there would stretch); everything is cut to fit beside the controls.
-    words = [fenn.text(s["shortcut"], bold=True, mono=True, color="accent" if active else "faint"),
-             fenn.text(short(preview if unset else f"{s['name']} \u2014 {preview}", 44), size="small",
-                       color=pcol if unset else ("text" if active else "dim"))]
-    if tags:
-        words.append(fenn.text(" \u00b7 ".join(tags), size="small", color="faint"))
+    words = [fenn.text(s["shortcut"], bold=True, mono=True, color="accent" if active else "dim"),
+             fenn.text(preview, size="small", color=pcol)]
     return fenn.card([
         fenn.row([badge(cat_icon(s["category"]), cat_colour(s["category"]) if active else "#8B95A7", 32),
-                  fenn.column(words, gap=1),
+                  fenn.column(words, gap=2),
                   fenn.spacer(),
                   pin_star(sid, s["pinned"]),
                   fenn.toggle(f"on:{sid}", s["enabled"], tooltip="Expand this snippet"),
-                  fenn.button(f"edit:{sid}", icon="pencil-simple", tooltip="Edit"),
-                  fenn.button(f"del:{sid}", icon="trash", tooltip="Delete")], gap=8, align="center"),
+                  fenn.button(f"edit:{sid}", icon="pencil-simple", tooltip="Edit or delete")], gap=12, align="center"),
     ], padding=10)
 
 
@@ -213,7 +194,7 @@ def home(c):
     if c.expander.error:
         hint = "Turn it off and on again, or restart Fenn."
     elif on:
-        hint = f"Type a shortcut, then press {trigger_words(s.settings)}."
+        hint = f"Type a shortcut, then press {trigger_words(s.settings)}. {n['active']} ready."
     else:
         hint = "Turn on to expand shortcuts in any app."
     tint = GREEN if colour == GREEN else (RED if colour == RED else (AMBER if colour == AMBER else "#8B95A7"))
@@ -225,12 +206,7 @@ def home(c):
                                                     bold=True, color=colour if colour != "dim" else "text"),
                                           label(c.expander.error or hint)], gap=0),
                              fenn.spacer(), fenn.toggle("enabled", on, tooltip="Turn text expansion on or off")],
-                            gap=12, align="center"),
-                   fenn.divider(),
-                   fenn.grid(4, [mini_stat(n["total"], "Snippets", "stack", "#4EA8FF"),
-                                 mini_stat(n["active"], "Active", "lightning", GREEN),
-                                 mini_stat(n["pinned"], "Pinned", "push-pin", "#D66BFF"),
-                                 mini_stat(n["used"], "Expanded", "chart-line-up", AMBER)], gap=8)], padding=12, gap=10),
+                            gap=12, align="center")], padding=12),
         fenn.chips("cat", labels, sel),
     ] + note(c)
     rows = []
@@ -255,7 +231,7 @@ def home(c):
             if items:
                 rows.append(group_header(cat_icon(cat["id"]), cat_colour(cat["id"]), cat["name"],
                                          sum(1 for x in found if not x["pinned"] and x["category"] == cat["id"])))
-                rows += [snippet_row(c, x, cats_on, grouped=True) for x in items]
+                rows += [snippet_row(c, x, cats_on) for x in items]
     else:
         rows += [snippet_row(c, x, cats_on) for x in shown]
     if len(found) > c.shown:
@@ -286,6 +262,12 @@ def editor(c):
         fixed.append(fenn.card([line([fenn.icon("warning-circle", size=16, color=RED, fill=True),
                                       fenn.text(err, size="small", color=RED, wrap=True)])], padding=8))
     fixed += note(c)
+    asking = not is_new and c.confirm == f"del:{d['id']}"
+    if asking:                                  # up here it can't be scrolled out of sight
+        built = (s.get(d["id"]) or {}).get("builtin")
+        fixed.append(confirm_card(f"Delete {d['shortcut']}?",
+                                  "You can restore it in Settings." if built else "This can't be undone.",
+                                  f"delyes:{d['id']}", "Delete", "delno", "Keep"))
 
     half = (W - 48) // 2
     text_rows = []
@@ -298,7 +280,7 @@ def editor(c):
 
     body = [
         fenn.card([
-            section("lightning", "#4EA8FF", "Shortcut", "What you type, then Space. No spaces in it."),
+            section("lightning", "#4EA8FF", "Shortcut", f"What you type, then {trigger_words(s.settings)}. No spaces in it."),
             fenn.grid(2, [fenn.column([label("Shortcut"), fenn.text_input("f:shortcut", d["shortcut"], hint="/hello",
                                                                           width=half, live=True)], gap=4),
                           fenn.column([label("Name"), fenn.text_input("f:name", d["name"], hint="Greeting",
@@ -307,12 +289,14 @@ def editor(c):
         fenn.card([
             section("text-align-left", GREEN, "Text", "Press Enter in a line to start the next one."),
         ] + text_rows + [
-            fenn.grid(5, [fenn.button("lnadd", "Line", icon="plus", width=0),
+            fenn.grid(3, [fenn.button("lnadd", "Line", icon="plus", width=0),
                           fenn.button("tok:date", "Date", icon="calendar-blank", width=0, tooltip="Today's date, when typed"),
                           fenn.button("tok:time", "Time", icon="clock", width=0, tooltip="The time, when typed"),
                           fenn.button("tok:datetime", "Both", icon="calendar-dots", width=0, tooltip="Date and time"),
                           fenn.button("tok:cursor", "Cursor", icon="cursor-text", width=0,
-                                      tooltip="Where the cursor lands after the text is typed")], gap=6),
+                                      tooltip="Where the cursor lands after the text is typed"),
+                          fenn.button("tok:clipboard", "Clipboard", icon="clipboard-text", width=0,
+                                      tooltip="Whatever you copied last, when typed")], gap=6),
         ], padding=12, gap=8),
     ]
     if preview:
@@ -327,10 +311,7 @@ def editor(c):
         fenn.text_input("f:description", d["description"], hint="What it's for", width=W - 24, live=True),
         fenn.grid(2, [fenn.toggle("f:enabled", d["enabled"], "Enabled"), fenn.toggle("f:pinned", d["pinned"], "Pinned")], gap=8),
     ], padding=12, gap=8))
-    if not is_new:
-        if c.confirm == f"del:{d['id']}":
-            body.append(confirm_card(f"Delete {d['shortcut']}?", "You can restore built-ins in Settings.",
-                                     f"delyes:{d['id']}", "Delete", "delno", "Keep"))
+    if not is_new and not asking:
         body.append(fenn.grid(2, [fenn.button("dup", "Duplicate", icon="copy", width=0),
                                   fenn.button(f"del:{d['id']}", "Delete", icon="trash", width=0)], gap=6))
     body.append(fenn.spacer(6))
@@ -428,8 +409,17 @@ def settings(c):
         fenn.row([fenn.text_input("tfc", c.time_custom, hint="Your own, e.g. %H.%M", width=W - 130, live=True),
                   fenn.spacer(), fenn.button("tfset", "Use", width=86)], gap=8, align="center"),
         label("%d day \u00b7 %m month \u00b7 %b month name \u00b7 %Y year \u00b7 %H hour (24h) \u00b7 %I hour (12h) \u00b7 "
-              "%M minutes \u00b7 %p AM/PM. A snippet can use its own: {date:%Y}."),
+              "%M minutes \u00b7 %p AM/PM. A snippet can use its own: {date:%Y}, or count ahead: {date+7}, {date+2w}."),
     ], padding=12, gap=10))
+
+    keys = [section("command", "#4EA8FF", "Hotkeys", "These work in any app, even while expansion is off."),
+            setting_row("Quick search · Ctrl+Alt+Shift+F", "Find a snippet and type it where you are.",
+                        fenn.toggle("hotkey:search", cfg["hotkey_search"])),
+            setting_row("Pause or resume · Ctrl+Alt+Shift+P", "A pause mark shows on the notch.",
+                        fenn.toggle("hotkey:pause", cfg["hotkey_pause"]))]
+    if c.hotkeys_taken:
+        keys.append(fenn.text(f"Another program already uses {', '.join(c.hotkeys_taken)}.", size="small", color=RED, wrap=True))
+    rows.append(fenn.card(keys, padding=12, gap=10))
 
     excl = [section("prohibit", RED, "Never expand in",
                     "Password fields, sign-in and UAC prompts, admin windows, Fenn and password managers are always skipped.")]

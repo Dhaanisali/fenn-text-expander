@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Text Expander for Fenn: Type less. Say it all.">
+  <img src="docs/banner.png" alt="Text Expander for Fenn: Type less. Say it all. Screens for the snippet list, quick search, the editor, categories and settings.">
 </p>
 
 <p align="center">
@@ -12,20 +12,38 @@
 
 - **Type less.** `/thanks`, press **Space**, and the full text appears in any app.
 - **Make it yours.** Your own multi-line snippets and categories, on top of 37 built-in ones.
-- **Smart typing.** `{cursor}` placement, matching capitals, and Backspace to undo.
+- **Quick search.** Forgot the code? **Ctrl+Alt+Shift+F**, find it, press Enter.
+- **Smart snippets.** Your clipboard, a cursor position, today's date or next week's.
+- **Smart typing.** Matching capitals, Backspace to undo, and **Ctrl+Alt+Shift+P** to pause.
 - **Safe.** Skips password fields and password managers. Nothing you type is logged or sent.
-- **Tiny and light.** About 130 KB, no dependencies.
+- **Tiny and light.** About 150 KB, no dependencies.
 
 ## A quick look
 
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/page-everyday.png" alt="Snippet list on the Everyday tab, with expansion turned on"></td>
-    <td width="50%"><img src="docs/screenshots/page-editor.png" alt="New snippet editor with Date, Time and Cursor buttons"></td>
+    <td width="50%"><img src="docs/screenshots/search-box.png" alt="Quick search box listing snippets, with keys to choose, type and close"></td>
   </tr>
   <tr>
     <td align="center">Your snippets</td>
+    <td align="center">Quick search</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/page-editor.png" alt="New snippet editor using the cursor, clipboard and date math tokens"></td>
+    <td width="50%"><img src="docs/screenshots/page-categories.png" alt="Categories screen with a switch for each group"></td>
+  </tr>
+  <tr>
     <td align="center">Make your own</td>
+    <td align="center">Categories</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/page-settings.png" alt="Settings with hotkey switches, excluded apps, import and export"></td>
+    <td width="50%"></td>
+  </tr>
+  <tr>
+    <td align="center">Settings</td>
+    <td align="center"></td>
   </tr>
 </table>
 
@@ -43,7 +61,8 @@ Nothing else to install: it runs on the Python that comes with Fenn.
 - Keys are checked on your PC as you type. Only the last few characters (as many as your longest shortcut) are held in
   memory, and they are forgotten when you switch windows, click, use arrow keys or press a shortcut such as Ctrl+C.
   Nothing you type is logged, saved or sent anywhere.
-- The keyboard listener runs only while expansion is on. Turning it off removes it.
+- The keyboard listener runs only while expansion is on. Turning it off removes it. The two hotkeys are registered
+  with Windows and don't need it.
 - **It never expands in:**
   - password fields (checked with Windows UI Automation, plus classic password boxes);
   - the Windows sign-in, lock and permission (UAC) screens;
@@ -54,6 +73,7 @@ Nothing else to install: it runs on the Python that comes with Fenn.
   rather than half-expanding.
 - **Usage history** keeps only how many times each snippet was used and which ones were used last, never the text
   around it.
+- `{clipboard}` reads your clipboard only while typing a snippet that contains it, and keeps no copy.
 - No network code, no AI, no external services.
 
 <details>
@@ -78,6 +98,14 @@ follows. Shortcuts aren't case-sensitive, and they never fire in the middle of a
 `/email`, `/phone`, `/address` and `/sign` start empty, because the plugin won't invent your details. Click the pencil
 next to one and fill it in, and from then on it expands.
 
+### Hotkeys
+
+- **Ctrl+Alt+Shift+F, quick search:** a small box opens over your app. Type to search, choose with Up and Down, press Enter
+  or click, and the snippet is typed where you were. Esc closes it.
+- **Ctrl+Alt+Shift+P, pause or resume:** turns expansion off and on. A pause mark shows on the notch while it's off.
+
+Each hotkey has its own switch in Settings, in case another app needs the same keys.
+
 ### Your own snippets
 
 Click **New** and enter:
@@ -88,13 +116,17 @@ Click **New** and enter:
 - a category, an optional description, and whether it is on or pinned.
 
 The **Date**, **Time** and **Both** buttons insert `{date}`, `{time}` and `{datetime}`. These are filled in at the
-moment you type the shortcut. For a one-off format, use `{date:%d.%m.%Y}`.
+moment you type the shortcut. For a one-off format, use `{date:%d.%m.%Y}`. To count from today, use `{date+7}`,
+`{date-1}` or `{date+2w}`.
+
+The **Clipboard** button inserts `{clipboard}`, which types whatever you copied last. The clipboard is read only at
+that moment, and only for a snippet that has it.
 
 The **Cursor** button inserts `{cursor}`: after the text is typed, the cursor goes back to that spot, so you can fill
 in a name or an amount. The preview shows it as `|`. With a cursor, the trigger Space isn't added at the end.
 
-The list has search, category tabs, **Pinned** and **Recent**. Each snippet has a pin, an on/off switch, edit and delete.
-Duplicate is in the editor. Two snippets can't share a shortcut.
+The list has search, category tabs, **Pinned** and **Recent**. Each snippet has a pin, an on/off switch and edit.
+Duplicate and Delete are in the editor. Two snippets can't share a shortcut.
 
 ### Settings
 
@@ -128,9 +160,11 @@ Nothing changes until you click Import. Besides its own exports, it reads a plai
 
 ### Measured (1.0.0, Fenn 0.7.0, Windows 11)
 
+Package size and file count are for 1.3.0.
+
 | | |
 |---|---|
-| Package | about 130 KB (10 files) |
+| Package | about 150 KB (11 files) |
 | Data | about 11 KB for the 37 built-ins |
 | Memory, whole plugin process | about 20 MB working set, 13 MB private, with expansion on or off |
 | CPU while idle | 0 s over 30 s (off); 0.016 s over 20 s (on) |
@@ -141,6 +175,7 @@ Nothing changes until you click Import. Besides its own exports, it reads a plai
 
 - Fenn's text inputs are single-line, so the editor edits a snippet one line at a time.
 - Apps running as administrator don't get expansions (see above).
+- The two hotkeys can be switched off but not changed to other keys.
 - New lines are typed as Shift+Enter, so chat apps add a line instead of sending. A few apps treat Shift+Enter
   differently.
 
@@ -150,7 +185,7 @@ Nothing changes until you click Import. Besides its own exports, it reads a plai
 & "$env:LOCALAPPDATA\Fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
 ```
 
-There are 75 tests. They never install a hook or type anything. They cover:
+There are 81 tests. They never install a hook or type anything. They cover:
 
 - the shortcut matching and the keystrokes it would send;
 - the built-ins, the store, categories and dates;

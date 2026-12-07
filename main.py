@@ -25,12 +25,13 @@ except (AttributeError, ValueError):
     pass
 
 import fenn
+import quick
 import store as st
 import views
 from expander import Expander, match_case
 
 IDLE_TRIM_S = 60
-FILES = ("main.py", "views.py", "store.py", "expander.py", "fenn.py", "plugin.toml")
+FILES = ("main.py", "views.py", "store.py", "expander.py", "quick.py", "fenn.py", "plugin.toml")
 MAX_LINES = 60
 
 
@@ -77,6 +78,9 @@ class Controller:
         self.import_mode = "skip"
         self.latest_export = None
         self.sent = {}
+        self.paused = False                      # turned off with the hotkey: shown on the notch pill
+        self.hotkeys_taken = []
+        self.desk = None                         # the hotkey thread, set by main()
         self.last_active, self.trimmed = time.monotonic(), False
         self._stamp = self._files_stamp()
         self._stamp_checked = time.monotonic()
@@ -101,9 +105,32 @@ class Controller:
             self.store.record(msg.get("id"))
             self.draw()
 
+    # Quick search and the pause hotkey ---------------------------------------------
+
+    def find(self, query):
+        """Search box thread: snippets that can be typed, the recent ones first."""
+        s = self.store
+        cats = {x["id"] for x in s.categories if x["enabled"]}
+        items = s.search(query)
+        if not query.strip():
+            recent = s.search("", "recent")
+            ids = {x["id"] for x in recent}
+            items = recent + [x for x in items if x["id"] not in ids]
+        return [(x["id"], x["shortcut"],
+                 views.short(st.fill(x["text"], s.settings).replace("{cursor}", "|"), 70), views.cat_colour(x["category"]))
+                for x in items if s.active(x, cats)]
+
+    def on_pause(self, _msg=None):
+        on = not self.store.settings["enabled"]
+        self.on_event({"id": "enabled", "kind": "change", "value": on})
+        self.paused = not on
+        self.draw()
+
     def apply(self):
         """Starts, stops or reconfigures the keyboard hook to match the settings."""
         cfg = self.store.settings
+        if self.desk:
+            self.hotkeys_taken = self.desk.set_keys([n for n in ("search", "pause") if cfg["hotkey_" + n]])
         self.expander.configure(self.store.table(), cfg["triggers"],
                                 list(cfg["excluded"]) + list(self._default_excluded()), True)
         if cfg["enabled"]:
@@ -272,7 +299,7 @@ class Controller:
             d["lines"].pop(int(arg))
 
     def ev_tok(self, arg, kind, val):
-        if self.draft and arg in ("date", "time", "datetime", "cursor"):
+        if self.draft and arg in ("date", "time", "datetime", "cursor", "clipboard"):
             ln = self.draft["lines"]
             if arg == "cursor" and any("{cursor}" in x for x in ln):
                 return                                     # one caret position per snippet
@@ -377,6 +404,12 @@ class Controller:
         if isinstance(val, bool):
             self.store.settings["start_on"] = val
             self.store.touch("settings")
+
+    def ev_hotkey(self, arg, kind, val):
+        if arg in ("search", "pause") and isinstance(val, bool):
+            self.store.settings["hotkey_" + arg] = val
+            self.store.touch("settings")
+            self.apply()
 
     def ev_trig(self, arg, kind, val):
         cfg = self.store.settings
@@ -583,6 +616,8 @@ class Controller:
     def draw(self):
         self.last_active, self.trimmed = time.monotonic(), False
         self._send("tile", {"type": "tile", "view": views.tile(self)})
+        self.paused = self.paused and not self.store.settings["enabled"]      # the switch also ends a pause
+        self._send("badge", {"type": "badge", "badge": {"kind": "glyph", "icon": "pause-circle"} if self.paused else None})
         if not self.app.page_open:
             if "page" not in self.sent:
                 self._send("page", {"type": "page", "view": fenn.text(" "), "actions": views.PAGE_ACTIONS})
@@ -645,6 +680,7 @@ def main():
     c = Controller(app)
     app.on_message("event")(c.on_event)
     app.on_message("expanded")(c.on_expanded)
+    app.on_message("pause")(c.on_pause)
     app.on_message("page_open")(lambda m: c.draw())
     app.on_message("page_close")(c.on_page_close)
     app.on_message("theme")(lambda m: c.draw())
@@ -653,11 +689,15 @@ def main():
     app.on_message("hotkey")(lambda m: app.show())
     app.on_message("shutdown")(c.shutdown)
     app.every(1.0, c.tick)
+    desk = quick.Desk(c.find, lambda: app._inbox.put({"type": "pause"}), c.expander.insert, log=app.log)
+    desk.start()
+    c.desk = desk                                # apply() registers the switched-on hotkeys
     c.apply()
     c.draw()
     if c.expander.error:
         app.log(f"Text Expander: {c.expander.error}", "error")
     app.run()
+    desk.stop()
     c.shutdown()
 
 

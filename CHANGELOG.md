@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.3.0 (unreleased)
+
+- **Quick search:** Ctrl+Alt+Shift+F opens a search box over the app you're in. Pick a snippet and it is typed there.
+- **Pause hotkey:** Ctrl+Alt+Shift+P turns expansion off and on.
+- Each hotkey has its own on/off switch in Settings.
+- **Clipboard:** `{clipboard}` in a snippet types whatever you copied last.
+- **Date math:** `{date+7}` is a week from today, `{date-1}` yesterday, `{date+2w}` two weeks ahead.
+- New banner and screenshots.
+
+## 1.2.0 (unreleased)
+
+- **Cleaner list:** each snippet is two lines (what you type, what you get), so more fit on screen.
+- Delete moved into the editor, away from the everyday buttons. Confirmations highlight the safe choice.
+- The four counters at the top are gone; the status card says how many shortcuts are ready.
+- **Fixed:** the editor named Space even when you expand with Tab or Enter, and said a deleted custom snippet
+  could be restored.
+
 ## 1.1.0 (2026-12-05)
 
 - **Cursor position:** put `{cursor}` in a snippet (the new **Cursor** button in the editor) and the cursor lands
