@@ -1,0 +1,169 @@
+<p align="center">
+  <img src="docs/banner.png" alt="Text Expander for Fenn: Type less. Say it all.">
+</p>
+
+<p align="center">
+  <a href="https://github.com/DhanishAli/fenn-text-expander/releases/latest"><b>Download</b></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">What's new</a>
+</p>
+
+## Why you'll like it
+
+- **Type less.** `/thanks`, press **Space**, and the full text appears in any app.
+- **Make it yours.** Your own multi-line snippets and categories, on top of 37 built-in ones.
+- **Smart typing.** `{cursor}` placement, matching capitals, and Backspace to undo.
+- **Safe.** Skips password fields and password managers. Nothing you type is logged or sent.
+- **Tiny and light.** About 130 KB, no dependencies.
+
+## A quick look
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/page-everyday.png" alt="Snippet list on the Everyday tab, with expansion turned on"></td>
+    <td width="50%"><img src="docs/screenshots/page-editor.png" alt="New snippet editor with Date, Time and Cursor buttons"></td>
+  </tr>
+  <tr>
+    <td align="center">Your snippets</td>
+    <td align="center">Make your own</td>
+  </tr>
+</table>
+
+## Install
+
+1. Download the ZIP from the [latest release](https://github.com/DhanishAli/fenn-text-expander/releases/latest).
+2. Extract it and copy the `text-expander` folder into `%APPDATA%\Fenn\plugins\`.
+3. Fenn loads it within a few seconds. Open the notch and click the **Text Expander** tile.
+
+To update, copy the new files over the old ones. The plugin restarts itself, and your snippets are kept.
+Nothing else to install: it runs on the Python that comes with Fenn.
+
+## Privacy
+
+- Keys are checked on your PC as you type. Only the last few characters (as many as your longest shortcut) are held in
+  memory, and they are forgotten when you switch windows, click, use arrow keys or press a shortcut such as Ctrl+C.
+  Nothing you type is logged, saved or sent anywhere.
+- The keyboard listener runs only while expansion is on. Turning it off removes it.
+- **It never expands in:**
+  - password fields (checked with Windows UI Automation, plus classic password boxes);
+  - the Windows sign-in, lock and permission (UAC) screens;
+  - Fenn itself;
+  - KeePass, KeePassXC, 1Password, Bitwarden, LastPass, Dashlane, Enpass and Proton Pass;
+  - any program you add.
+- **Admin windows are skipped,** because Windows doesn't let a normal program type into them. The plugin skips them
+  rather than half-expanding.
+- **Usage history** keeps only how many times each snippet was used and which ones were used last, never the text
+  around it.
+- No network code, no AI, no external services.
+
+<details>
+<summary><b>More details</b>: shortcuts, settings, import and export, tests, size and speed</summary>
+
+### How to use
+
+Type a shortcut at the start of a word and press **Space**. The shortcut is erased, the text is typed in, and the space
+follows. Shortcuts aren't case-sensitive, and they never fire in the middle of a word (`x/hi` stays as it is).
+
+- **Capitals:** `/Hi` types the text with a capital first letter, `/HI` types it all in capitals.
+- **Undo:** press **Backspace** straight after an expansion and you get the shortcut back (`/hi`), so you can keep
+  typing it as plain text.
+
+| Category | Shortcuts |
+|---|---|
+| Everyday | `/hello` `/hi` `/thanks` `/welcome` `/sorry` `/brb` `/omw` `/np` `/date` `/time` `/datetime` |
+| Business | `/email` `/phone` `/address` `/sign` `/regards` `/followup` `/invoice` `/payment` `/meeting` |
+| Developer | `/console` `/arrow` `/fn` `/todo` `/fixme` `/gitstatus` `/gitpull` `/npmdev` |
+| Special characters | `/copy` © `/reg` ® `/tm` ™ `/check` ✓ `/cross` ✕ `/arrowright` → `/degree` ° `/rupee` ₹ `/bullet` • |
+
+`/email`, `/phone`, `/address` and `/sign` start empty, because the plugin won't invent your details. Click the pencil
+next to one and fill it in, and from then on it expands.
+
+### Your own snippets
+
+Click **New** and enter:
+
+- a shortcut (2–32 characters, no spaces);
+- a name;
+- the text, line by line (press Enter in a line to add the next one);
+- a category, an optional description, and whether it is on or pinned.
+
+The **Date**, **Time** and **Both** buttons insert `{date}`, `{time}` and `{datetime}`. These are filled in at the
+moment you type the shortcut. For a one-off format, use `{date:%d.%m.%Y}`.
+
+The **Cursor** button inserts `{cursor}`: after the text is typed, the cursor goes back to that spot, so you can fill
+in a name or an amount. The preview shows it as `|`. With a cursor, the trigger Space isn't added at the end.
+
+The list has search, category tabs, **Pinned** and **Recent**. Each snippet has a pin, an on/off switch, edit and delete.
+Duplicate is in the editor. Two snippets can't share a shortcut.
+
+### Settings
+
+The gear icon opens the settings:
+
+- **Turning it on or off:** text expansion itself, and whether it turns on when Fenn starts.
+- **Trigger keys:** Space, Tab and Enter. Tab and Enter expand without being sent, so Enter won't post a chat message
+  by accident.
+- **Formats:** date and time, from presets or your own (`%d %b %Y`, `%H:%M`, ...).
+- **Never expand in:** add program names such as `code.exe`.
+- **Snippets:** import, export, restore deleted built-ins, and reset built-ins (your filled-in details are kept).
+- **Usage:** clear the usage history.
+
+The folder icon opens **Categories**. There you can rename a category, turn all its snippets on or off at once, delete
+it (its snippets move to *My Custom Snippets*) or add a new one.
+
+### Import and export
+
+**Export** saves a JSON file in `Documents\Fenn Text Expander\`, with all categories or only the ones you pick.
+
+**Import** takes the path of a JSON file, or offers your latest export. It shows a preview first: new snippets, the
+shortcuts you already have (yours next to the file's) and anything unreadable. For shortcuts you already have, pick
+one of these:
+
+- **Skip** keeps yours.
+- **Replace** uses the file's.
+- **Keep both** imports the file's as `/hi2`, and so on.
+
+Nothing changes until you click Import. Besides its own exports, it reads a plain list of snippets or a simple
+`{"/ty": "Thank you"}` map.
+
+### Measured (1.0.0, Fenn 0.7.0, Windows 11)
+
+| | |
+|---|---|
+| Package | about 130 KB (10 files) |
+| Data | about 11 KB for the 37 built-ins |
+| Memory, whole plugin process | about 20 MB working set, 13 MB private, with expansion on or off |
+| CPU while idle | 0 s over 30 s (off); 0.016 s over 20 s (on) |
+| Work per key press | about 11 µs, including the Windows calls |
+| With 5,000 snippets | 1–2 ms to rebuild the shortcut table or search, 0.3 µs per key to match, 3–5 ms to draw the list (paginated, 40 at a time) |
+
+### Known limits
+
+- Fenn's text inputs are single-line, so the editor edits a snippet one line at a time.
+- Apps running as administrator don't get expansions (see above).
+- New lines are typed as Shift+Enter, so chat apps add a line instead of sending. A few apps treat Shift+Enter
+  differently.
+
+### Tests
+
+```powershell
+& "$env:LOCALAPPDATA\Fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
+```
+
+There are 75 tests. They never install a hook or type anything. They cover:
+
+- the shortcut matching and the keystrokes it would send;
+- the built-ins, the store, categories and dates;
+- import and export;
+- every screen against Fenn's layout rules, and the event handling;
+- performance with 5,000 snippets.
+
+</details>
+
+## Credits
+
+Made by Dhaanis Ali. Built for [Fenn](https://fenn.click) by Gegucha.
+
+## Licence
+
+MIT (see [LICENSE](LICENSE)). `fenn.py` is Fenn's own helper and is not covered by it (see [NOTICE.md](NOTICE.md)).

@@ -1,0 +1,10 @@
+id = "text-expander"
+name = "Text Expander"
+icon = "keyboard"
+size = "wide"
+run = ["python", "main.py"]
+mode = "live"
+page_size = [600, 560]
+description = "Type a short code like /hello or /date and press Space: it becomes the full text in any app. Built-in snippets, your own snippets and categories, import and export. Runs on your PC only and never logs your typing."
+author = "DhanishAli"
+version = "1.1.0"
