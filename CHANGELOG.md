@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-08)
 
 - **Quick search:** Ctrl+Alt+Shift+F opens a search box over the app you're in. Pick a snippet and it is typed there.
 - **Pause hotkey:** Ctrl+Alt+Shift+P turns expansion off and on.
@@ -9,7 +9,7 @@
 - **Date math:** `{date+7}` is a week from today, `{date-1}` yesterday, `{date+2w}` two weeks ahead.
 - New banner and screenshots.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (released as part of 1.3.0)
 
 - **Cleaner list:** each snippet is two lines (what you type, what you get), so more fit on screen.
 - Delete moved into the editor, away from the everyday buttons. Confirmations highlight the safe choice.
