@@ -6,5 +6,5 @@ run = ["python", "main.py"]
 mode = "live"
 page_size = [600, 560]
 description = "Type a short code like /hello or /date and press Space: it becomes the full text in any app. Built-in snippets, your own snippets and categories, fill-in fields, quick search, import and export. Runs on your PC only and never logs your typing."
-author = "DhanishAli"
+author = "Dhaanisali"
 version = "1.4.0"

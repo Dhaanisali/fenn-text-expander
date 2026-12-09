@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://fenn.click/plugins/text-expander"><b>Install in Fenn</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/DhanishAli/fenn-text-expander/releases/latest">Download</a>
+  <a href="https://github.com/Dhaanisali/fenn-text-expander/releases/latest">Download</a>
   &nbsp;·&nbsp;
   <a href="GUIDE.md">Picture guide</a>
   &nbsp;·&nbsp;
@@ -54,7 +54,7 @@
 
 ## Install
 
-1. Download the ZIP from the [latest release](https://github.com/DhanishAli/fenn-text-expander/releases/latest).
+1. Download the ZIP from the [latest release](https://github.com/Dhaanisali/fenn-text-expander/releases/latest).
 2. Extract it and copy the `text-expander` folder into `%APPDATA%\Fenn\plugins\`.
 3. Fenn loads it within a few seconds. Open the notch and click the **Text Expander** tile.
 
