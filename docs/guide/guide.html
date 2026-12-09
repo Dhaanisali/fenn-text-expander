@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text Expander guide cards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1200px; font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; color: #17141f; -webkit-font-smoothing: antialiased; }
+  .card { width: 1200px; padding: 52px 60px; position: relative; overflow: hidden; display: none; }
+  body.all .card { display: block; }
+  .card:target { display: block; }
+  .n { font-size: 18px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #5b3fd6; }
+  h1 { margin-top: 6px; font-size: 52px; line-height: 1.05; font-weight: 800; letter-spacing: -1.6px; }
+  .lead { margin-top: 10px; font-size: 23px; color: #4a4560; max-width: 900px; line-height: 1.4; }
+  .row { display: flex; gap: 34px; align-items: flex-start; margin-top: 34px; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; }
+  .key { display: inline-block; font-family: Consolas, monospace; font-weight: 700; font-size: 22px; background: #fff; color: #241a55; border-radius: 11px; padding: 8px 15px; box-shadow: 0 5px 0 rgba(60, 40, 140, .35); margin-right: 6px; }
+  .shot { display: block; border-radius: 24px; filter: drop-shadow(0 20px 28px rgba(30, 20, 70, .28)); }
+
+  .c1 { background: #e4ddff; } .c2 { background: #cfe5ff; } .c3 { background: #d9edff; } .c4 { background: #c9f1d9; }
+  .c5 { background: #ffe4a8; } .c6 { background: #ffe0ea; } .c7 { background: #e2defa; } .c8 { background: #ffdccb; }
+
+  /* a pretend app window */
+  .win { width: 320px; background: #1e1f25; border-radius: 16px; box-shadow: 0 18px 30px rgba(30, 20, 70, .3); overflow: hidden; }
+  .win .bar { height: 30px; background: #2a2b33; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+  .win .bar i { width: 11px; height: 11px; border-radius: 50%; background: #5a5b66; }
+  .win .body { padding: 22px 20px; min-height: 96px; font-size: 24px; color: #f2f2f5; line-height: 1.35; }
+  .win .body b { color: #b4a7ff; font-family: Consolas, monospace; font-weight: 700; }
+  .caret { display: inline-block; width: 3px; height: 26px; background: #8fe3b5; vertical-align: -5px; }
+  .win.out { box-shadow: 0 0 0 4px #4fd18b, 0 18px 30px rgba(30, 20, 70, .3); }
+  .flow { display: flex; align-items: center; gap: 18px; margin-top: 44px; }
+  .flow .step { text-align: center; }
+  .flow .cap { margin-top: 18px; font-size: 22px; font-weight: 700; }
+  .flow .sub { margin-top: 4px; font-size: 18px; color: #4a4560; }
+  .arrow { font-size: 44px; color: #5b3fd6; margin-top: -70px; }
+  .bubble { position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #6a4df0; color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(0, 0, 0, .35); transform: translate(-50%, -50%); }
+  .stage { position: relative; flex: none; }
+  .legend { list-style: none; }
+  .legend li { display: flex; gap: 14px; align-items: center; font-size: 22px; margin-bottom: 15px; line-height: 1.25; }
+  .legend li .b { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #6a4df0; color: #fff; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; }
+  .legend small { display: block; font-size: 17px; color: #4a4560; }
+
+  .steps { margin-top: 38px; display: flex; gap: 24px; }
+  .big { flex: 1; background: rgba(255, 255, 255, .7); border-radius: 26px; padding: 28px 28px 30px; }
+  .big .num { width: 50px; height: 50px; border-radius: 50%; background: #6a4df0; color: #fff; font-size: 26px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .big h3 { margin-top: 18px; font-size: 27px; letter-spacing: -.5px; }
+  .big p { margin-top: 8px; font-size: 20px; color: #4a4560; line-height: 1.4; }
+  .chip { display: inline-block; font-family: Consolas, monospace; font-size: 18px; background: #fff; border-radius: 9px; padding: 4px 10px; margin-top: 8px; word-break: break-all; }
+
+  .tok { display: grid; grid-template-columns: 230px 40px 1fr; align-items: center; row-gap: 12px; font-size: 22px; }
+  .tok .t { font-family: Consolas, monospace; font-weight: 700; background: #fff; border-radius: 11px; padding: 9px 14px; width: fit-content; }
+  .tok .a { color: #6a4df0; font-weight: 800; text-align: center; }
+  .tok small { display: block; font-size: 16px; color: #5a5470; }
+  .example { margin-top: 20px; background: rgba(255, 255, 255, .75); border-radius: 22px; padding: 20px 24px; font-size: 21px; line-height: 1.5; }
+  .example .lbl { font-size: 15px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #2b8a5a; }
+  .example .mono { background: #fff; border-radius: 8px; padding: 2px 8px; }
+
+  .pair { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+  .box { background: #1e1f25; color: #f2f2f5; border-radius: 14px; padding: 12px 14px; font-size: 20px; flex: 1; min-width: 0; }
+  .box.g { box-shadow: 0 0 0 3px #4fd18b; }
+  .box b { color: #b4a7ff; font-family: Consolas, monospace; }
+  .card3 { background: rgba(255, 255, 255, .72); border-radius: 26px; padding: 26px 24px 30px; flex: 1; min-width: 0; }
+  .card3 h3 { font-size: 27px; letter-spacing: -.5px; }
+  .card3 p { margin-top: 6px; font-size: 19px; color: #4a4560; line-height: 1.4; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 34px; }
+  .no { background: rgba(255, 255, 255, .75); border-radius: 24px; padding: 24px 24px 26px; }
+  .no .ic { height: 44px; color: #5b3fd6; }
+  .no h3 { margin-top: 10px; font-size: 24px; letter-spacing: -.4px; }
+  .no p { margin-top: 6px; font-size: 18px; color: #4a4560; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="card c1" id="c1" style="height: 600px">
+  <div class="n">Step 1</div>
+  <h1>Get Text Expander</h1>
+  <p class="lead">It is a plugin in the Fenn marketplace. The easy way is one click.</p>
+  <div class="steps">
+    <div class="big"><div class="num">1</div><h3>Open the page</h3><p>Go to the Text Expander page on the Fenn website:</p><span class="chip" style="font-size:15px">fenn.click/plugins/text-expander</span></div>
+    <div class="big"><div class="num">2</div><h3>Install in Fenn</h3><p>Press <b>Install in Fenn</b> and confirm in the notch. The tile is added for you.</p></div>
+    <div class="big"><div class="num">3</div><h3>Open it</h3><p>Open the Fenn notch and click the <b>Text Expander</b> tile.</p><p style="font-size:17px">Prefer by hand? Copy the folder from the GitHub release into <b>%APPDATA%\Fenn\plugins\</b>.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="card c2" id="c2" style="height: 640px">
+  <div class="n">Step 2</div>
+  <h1>Type a shortcut. Press Space.</h1>
+  <p class="lead">That is all. It works in almost any app: Notepad, Chrome, Word, chat apps and more.</p>
+  <div class="flow">
+    <div class="step"><div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="body"><b>/thanks</b><span class="caret"></span></div></div><div class="cap">1. Type it</div><div class="sub">Any shortcut, like /thanks</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div style="height: 126px; display: flex; align-items: center; justify-content: center;"><span class="key" style="font-size: 34px; padding: 16px 44px;">Space</span></div><div class="cap">2. Press Space</div><div class="sub">The shortcut disappears</div></div>
+    <div class="arrow">→</div>
+    <div class="step"><div class="win out"><div class="bar"><i></i><i></i><i></i></div><div class="body">Thank you so much!<span class="caret"></span></div></div><div class="cap">3. Done</div><div class="sub">The full text is typed</div></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="card c3" id="c3" style="height: 790px">
+  <div class="n">Step 3</div>
+  <h1>Your snippets</h1>
+  <p class="lead">Open the Text Expander tile to see every shortcut. 37 are built in.</p>
+  <div class="row">
+    <div class="stage"><img class="shot" src="../screenshots/page-everyday.png" width="598" alt="">
+      <div class="bubble" style="left: 447px; top: 66px">1</div><div class="bubble" style="left: 578px; top: 50px">2</div>
+      <div class="bubble" style="left: 518px; top: 124px">3</div><div class="bubble" style="left: 560px; top: 176px">4</div>
+      <div class="bubble" style="left: 473px; top: 203px">5</div><div class="bubble" style="left: 518px; top: 203px">6</div>
+      <div class="bubble" style="left: 560px; top: 203px">7</div>
+    </div>
+    <ul class="legend">
+      <li><span class="b">1</span><span>Search<small>by shortcut, name or text</small></span></li>
+      <li><span class="b">2</span><span>New<small>make your own snippet</small></span></li>
+      <li><span class="b">3</span><span>Master switch<small>turns all expanding on or off</small></span></li>
+      <li><span class="b">4</span><span>Tabs<small>Everyday, Business, Developer...</small></span></li>
+      <li><span class="b">5</span><span>Pin<small>keeps a favourite near the top</small></span></li>
+      <li><span class="b">6</span><span>Switch<small>turns just this snippet on or off</small></span></li>
+      <li><span class="b">7</span><span>Pencil<small>edit it, or delete it</small></span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="card c4" id="c4" style="height: 790px">
+  <div class="n">Step 4</div>
+  <h1>Make your own</h1>
+  <p class="lead">Press <b>New</b>. Pick a shortcut, write the text, save. That is a snippet.</p>
+  <div class="row">
+    <div class="stage"><img class="shot" src="../screenshots/page-editor.png" width="598" alt="">
+      <div class="bubble" style="left: 224px; top: 176px">1</div><div class="bubble" style="left: 566px; top: 176px">2</div>
+      <div class="bubble" style="left: 567px; top: 280px">3</div><div class="bubble" style="left: 520px; top: 342px">4</div>
+      <div class="bubble" style="left: 566px; top: 458px">5</div><div class="bubble" style="left: 500px; top: 48px">6</div>
+    </div>
+    <ul class="legend">
+      <li><span class="b">1</span><span>Shortcut<small>what you type, like /invoice</small></span></li>
+      <li><span class="b">2</span><span>Name<small>so you can find it later</small></span></li>
+      <li><span class="b">3</span><span>Text<small>what gets typed. Enter adds a line</small></span></li>
+      <li><span class="b">4</span><span>Buttons<small>add a date, the clipboard, a fill-in...</small></span></li>
+      <li><span class="b">5</span><span>Category<small>where it lives in your list</small></span></li>
+      <li><span class="b">6</span><span>Save</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="card c5" id="c5" style="height: 800px">
+  <div class="n">Step 5</div>
+  <h1>Smart snippets</h1>
+  <p class="lead">Put these little codes in your text. They are filled in when you use the snippet.</p>
+  <div class="row" style="gap: 40px">
+    <div class="tok" style="flex: none; width: 600px">
+      <span class="t">{date}</span><span class="a">→</span><span>09/12/2026<small>today's date</small></span>
+      <span class="t">{time}</span><span class="a">→</span><span>05:30 PM<small>the time now</small></span>
+      <span class="t">{date+7}</span><span class="a">→</span><span>16/12/2026<small>a week from today ({date-1} is yesterday)</small></span>
+      <span class="t">{clipboard}</span><span class="a">→</span><span>what you last copied</span>
+      <span class="t">{cursor}</span><span class="a">→</span><span>the cursor lands here<small>so you can type the missing part</small></span>
+      <span class="t">{ask:Name}</span><span class="a">→</span><span>asks you first<small>see the box on the right</small></span>
+    </div>
+    <div style="flex: 1">
+      <img class="shot" src="../screenshots/fill-in.png" width="460" style="border-radius: 14px" alt="">
+      <div class="example" style="margin-top: 26px"><div class="lbl">Example</div>
+        Snippet: <span class="mono">Hi {ask:Name}, please pay {ask:Amount} by {date+7}.</span><br>
+        You enter: Aisha, 4,500<br>Typed: <b>Hi Aisha, please pay 4,500 by 16/12/2026.</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="card c6" id="c6" style="height: 770px">
+  <div class="n">Step 6</div>
+  <h1>Forgot a shortcut? Search for it</h1>
+  <p class="lead">A search box opens over the app you are using, and the snippet is typed right there.</p>
+  <div class="row" style="gap: 44px; align-items: center">
+    <div style="flex: none; width: 520px">
+      <img class="shot" src="../screenshots/search-box.png" width="520" style="border-radius: 14px" alt="">
+    </div>
+    <div style="font-size: 24px; line-height: 1.5">
+      <p><span class="key">Ctrl</span><span class="key">Alt</span><span class="key">Shift</span><span class="key">F</span></p>
+      <p style="margin-top: 20px"><b>1.</b> Press the keys<br><b>2.</b> Type a few letters<br><b>3.</b> Use ↑ ↓ and press <b>Enter</b></p>
+      <p style="margin-top: 26px; font-size: 20px; color: #4a4560">Press <span class="key" style="font-size: 17px; padding: 5px 9px; box-shadow: 0 3px 0 rgba(60, 40, 140, .35)">Esc</span> to close it.</p>
+    </div>
+  </div>
+  <div class="example" style="margin-top: 30px; background: rgba(255, 255, 255, .8); font-size: 21px">
+    <b>Pause it:</b> <span class="key" style="font-size: 16px; padding: 4px 8px; box-shadow: 0 3px 0 rgba(60, 40, 140, .35)">Ctrl</span><span class="key" style="font-size: 16px; padding: 4px 8px; box-shadow: 0 3px 0 rgba(60, 40, 140, .35)">Alt</span><span class="key" style="font-size: 16px; padding: 4px 8px; box-shadow: 0 3px 0 rgba(60, 40, 140, .35)">Shift</span><span class="key" style="font-size: 16px; padding: 4px 8px; box-shadow: 0 3px 0 rgba(60, 40, 140, .35)">P</span>
+    turns expanding off and on. A pause mark shows on the notch while it is off.</div>
+</section>
+
+<!-- 7 -->
+<section class="card c7" id="c7" style="height: 600px">
+  <div class="n">Good to know</div>
+  <h1>Little tricks</h1>
+  <p class="lead">Small things that save you a second, many times a day.</p>
+  <div class="row" style="gap: 22px">
+    <div class="card3"><h3>Capitals follow you</h3><p>Type the shortcut the way you want the result.</p>
+      <div class="pair"><div class="box"><b>/hey</b></div><span>→</span><div class="box g">hello there</div></div>
+      <div class="pair"><div class="box"><b>/Hey</b></div><span>→</span><div class="box g">Hello there</div></div>
+      <div class="pair"><div class="box"><b>/HEY</b></div><span>→</span><div class="box g">HELLO THERE</div></div></div>
+    <div class="card3"><h3>Backspace undoes it</h3><p>Expanded by mistake? Press Backspace right away.</p>
+      <div class="pair"><div class="box"><b>/thanks</b> ␣</div><span>→</span><div class="box g">Thank you so much!</div></div>
+      <div class="pair"><div class="box"><span class="key" style="font-size: 17px; padding: 4px 10px; box-shadow: 0 3px 0 rgba(60, 40, 140, .35)">Backspace</span></div><span>→</span><div class="box"><b>/thanks</b></div></div></div>
+    <div class="card3"><h3>Fix typos for free</h3><p>A shortcut can be any word. Make one for a typo you often make.</p>
+      <div class="pair"><div class="box"><b>teh</b> ␣</div><span>→</span><div class="box g">the</div></div>
+      <p style="margin-top: 18px">Prefer Tab or Enter? Turn them on in Settings.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="card c8" id="c8" style="height: 740px">
+  <div class="n">Good to know</div>
+  <h1>Safe by design</h1>
+  <p class="lead">It is careful about where it types, and about what it remembers.</p>
+  <div class="grid">
+    <div class="no"><div class="ic"><svg width="44" height="44" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 17h6m5-4h3m-7 8h7" opacity=".28" fill="none"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 9V7a4 4 0 0 0-8 0v2m-3 4h8m-8 8h4m5-4h5" fill="none"/></svg></div><h3>Skips password fields</h3><p>Nothing is expanded in a password box, on any website or app.</p></div>
+    <div class="no"><div class="ic"><svg width="44" height="44" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5.496 4.314 5.388-1.946a3 3 0 0 1 2.038 0l5.465 1.974a3 3 0 0 1 1.972 2.591l.227 2.95A11 11 0 0 1 14.858 20.4l-1.49.806a3 3 0 0 1-2.914-.032l-1.52-.867A11 11 0 0 1 3.39 10.33l.127-3.31a3 3 0 0 1 1.98-2.705Z" opacity=".28" fill="none"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m3.39 10.329.127-3.31a3 3 0 0 1 1.979-2.705l5.387-1.946a3 3 0 0 1 2.038 0l5.465 1.974a3 3 0 0 1 1.973 2.591l.227 2.95" fill="none"/></svg></div><h3>Skips sensitive apps</h3><p>Password managers, the Windows sign-in and permission screens, and admin windows.</p></div>
+    <div class="no"><div class="ic"><svg width="44" height="44" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14" opacity=".28" fill="none"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19V5" fill="none"/></svg></div><h3>You choose more</h3><p>Add any program to <b>Never expand in</b> in Settings.</p></div>
+    <div class="no"><div class="ic"><svg width="44" height="44" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.078 9.578c.6.935.922 1.816.922 2.422 0 2-3.5 7-9 7q-.647 0-1.255-.088m6.548-12.205C15.867 5.712 14.076 5 12 5c-5.5 0-9 5-9 7 0 1.245 1.356 3.653 3.707 5.293M9.88 14.12a3 3 0 1 1 4.243-4.243" opacity=".28" fill="none"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 2 2 22" fill="none"/></svg></div><h3>Never logs your typing</h3><p>Only the last few characters are held in memory, then forgotten.</p></div>
+    <div class="no"><div class="ic"><svg width="44" height="44" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19.5h.01M1.193 8.7A15.94 15.94 0 0 1 12 4.5c2.213 0 4.321.45 6.238 1.262M4.732 12.243A10.96 10.96 0 0 1 12 9.5c.777 0 1.535.08 2.266.234M14.402 15a6 6 0 0 1 1.296.775m5.96-8.032q.597.453 1.148.958m-4.732 2.627q.63.418 1.194.915" opacity=".28" fill="none"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.385 20.615 21 3" fill="none"/></svg></div><h3>Stays on your PC</h3><p>No internet, no accounts, no AI. Your snippets are saved only on this computer.</p></div>
+    <div class="no"><div class="ic"><svg width="44" height="44" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 21.15a9.15 9.15 0 1 0 0-18.3 9.15 9.15 0 0 0 0 18.3Z" opacity=".28" fill="none"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.501 9v6M14.5 9v6" fill="none"/></svg></div><h3>Off when you want</h3><p>One switch, or <b>Ctrl+Alt+Shift+P</b>. When it is off, the keyboard listener is removed.</p></div>
+  </div>
+</section>
+
+<script>if (!location.hash) document.body.className = "all";</script>
+</body>
+</html>

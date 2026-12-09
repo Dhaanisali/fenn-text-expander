@@ -3,7 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DhanishAli/fenn-text-expander/releases/latest"><b>Download</b></a>
+  <a href="https://fenn.click/plugins/text-expander"><b>Install in Fenn</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/DhanishAli/fenn-text-expander/releases/latest">Download</a>
+  &nbsp;·&nbsp;
+  <a href="GUIDE.md">Picture guide</a>
   &nbsp;·&nbsp;
   <a href="CHANGELOG.md">What's new</a>
 </p>
