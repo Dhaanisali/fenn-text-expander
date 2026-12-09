@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 (unreleased)
+## 1.4.0 (2026-12-09)
 
 - **Fill-in fields:** `{ask:Name}` in a snippet opens a small box and types what you enter. New **Fill-in** button
   in the editor.
