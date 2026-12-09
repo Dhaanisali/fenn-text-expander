@@ -289,14 +289,16 @@ def editor(c):
         fenn.card([
             section("text-align-left", GREEN, "Text", "Press Enter in a line to start the next one."),
         ] + text_rows + [
-            fenn.grid(3, [fenn.button("lnadd", "Line", icon="plus", width=0),
+            fenn.grid(4, [fenn.button("lnadd", "Line", icon="plus", width=0),
                           fenn.button("tok:date", "Date", icon="calendar-blank", width=0, tooltip="Today's date, when typed"),
                           fenn.button("tok:time", "Time", icon="clock", width=0, tooltip="The time, when typed"),
                           fenn.button("tok:datetime", "Both", icon="calendar-dots", width=0, tooltip="Date and time"),
                           fenn.button("tok:cursor", "Cursor", icon="cursor-text", width=0,
                                       tooltip="Where the cursor lands after the text is typed"),
                           fenn.button("tok:clipboard", "Clipboard", icon="clipboard-text", width=0,
-                                      tooltip="Whatever you copied last, when typed")], gap=6),
+                                      tooltip="Whatever you copied last, when typed"),
+                          fenn.button("tok:ask", "Fill-in", icon="textbox", width=0,
+                                      tooltip="Asks you for it each time. Change Name to what you want asked")], gap=6),
         ], padding=12, gap=8),
     ]
     if preview:

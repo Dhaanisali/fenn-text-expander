@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (unreleased)
+
+- **Fill-in fields:** `{ask:Name}` in a snippet opens a small box and types what you enter. New **Fill-in** button
+  in the editor.
+- The search and fill-in boxes close as soon as another window comes to the front.
+
 ## 1.3.0 (2026-12-08)
 
 - **Quick search:** Ctrl+Alt+Shift+F opens a search box over the app you're in. Pick a snippet and it is typed there.

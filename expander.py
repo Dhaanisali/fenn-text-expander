@@ -253,15 +253,25 @@ def steps(text):
     return len(text.replace("\r\n", "\n"))
 
 
+ASK = re.compile(r"\{ask:([^{}]{1,40})\}")                      # {ask:Name}: asked for when expanding
+MARKERS = re.compile(r"(\{cursor\}|\{clipboard\}|\{ask:[^{}]{1,40}\})")
+MAX_FIELDS = 10                                                  # what fits in the box; more stay as written
+
+
+def ask_fields(text):
+    """The names a snippet asks for, in order, each once."""
+    return list(dict.fromkeys(n.strip() for n in ASK.findall(text) if n.strip()))[:MAX_FIELDS]
+
+
 def match_case(text, typed):
     """/HI types the text in capitals, /Hi with a capital first letter, /hi as it is."""
     letters = [c for c in typed if c.isalpha()]
-    parts = re.split(r"(\{cursor\}|\{clipboard\})", text)    # never change the markers themselves
+    parts = MARKERS.split(text)                              # never change the markers themselves
     if len(letters) > 1 and all(c.isupper() for c in letters):
-        parts = [p if p in (CURSOR, CLIPBOARD) else p.upper() for p in parts]
+        parts = [p if MARKERS.fullmatch(p) else p.upper() for p in parts]
     elif letters and letters[0].isupper():
         for n, p in enumerate(parts):
-            if p in (CURSOR, CLIPBOARD):
+            if MARKERS.fullmatch(p):
                 continue
             i = next((i for i, c in enumerate(p) if c.isalpha()), None)
             if i is not None:
@@ -270,15 +280,18 @@ def match_case(text, typed):
     return "".join(parts)
 
 
-def plan(text, trigger, clip=""):
-    """(text to type, Left presses after it), with {cursor} and {clipboard} applied.
-    The copied text goes in last, so braces inside it are typed as they are."""
+def plan(text, trigger, clip="", values=None):
+    """(text to type, Left presses after it), with {cursor}, {clipboard} and {ask:...} applied.
+    Copied and filled-in text goes in last, in one pass, so braces inside it are typed as they are."""
+    def put(part):
+        return MARKERS.sub(lambda m: clip if m[0] == CLIPBOARD else "" if m[0] == CURSOR
+                           else (values or {}).get(m[0][5:-1].strip(), m[0]), part)
+
     before, found, after = text.partition(CURSOR)
-    before = before.replace(CLIPBOARD, clip)
     if not found:
-        return before + TRIGGER_TEXT[trigger], 0
-    after = after.replace(CURSOR, "").replace(CLIPBOARD, clip)
-    return before + after, steps(after)              # with a cursor the trigger Space is dropped
+        return put(before) + TRIGGER_TEXT[trigger], 0
+    after = put(after)
+    return put(before) + after, steps(after)         # with a cursor the trigger Space is dropped
 
 
 def keystrokes(text, backspaces=0):
@@ -389,6 +402,7 @@ class Expander:
 
     def __init__(self, resolve, on_expanded, log=lambda m: None):
         self.resolve, self.on_expanded, self.log = resolve, on_expanded, log
+        self.ask = None            # ask(title, names, hwnd, done) shows the fill-in box; done(values or None)
         self.matcher = Matcher()
         self.triggers = {"space"}
         self.excluded = set(DEFAULT_EXCLUDED)
@@ -583,10 +597,10 @@ class Expander:
                     time.sleep(0.03)
                     send(keystrokes(typed))
                 continue
-            if job[0] == "insert":
+            if job[0] in ("insert", "filled"):
                 if uia is None and IS_WINDOWS:
                     uia = _UIA()
-                self._insert(job[1], job[2], uia)
+                (self._insert if job[0] == "insert" else self._filled)(*job[1:], uia)
                 continue
             _, (shortcut, sid), typed, trigger, hwnd, seen = job
             text = self.resolve(sid, typed)
@@ -595,45 +609,71 @@ class Expander:
                     uia = _UIA()
                 if uia.is_password():
                     text = None
-            if text is None or user32.GetForegroundWindow() != hwnd:
+            names = ask_fields(text) if text is not None else []
+            if text is None or user32.GetForegroundWindow() != hwnd or (names and not self.ask):
                 send(keystrokes({"space": " ", "tab": "\t", "enter": ""}[trigger]) if trigger != "enter"
                      else [_key(VK_RETURN), _key(VK_RETURN, flags=KEYEVENTF_KEYUP)])   # give the key back
                 self.on_expanded(sid, False)
                 continue
-            text, back = plan(text, trigger, read_clipboard() if CLIPBOARD in text else "")
-            events = keystrokes(text)
-            vk = {"space": VK_SPACE, "tab": VK_TAB, "enter": VK_RETURN}[trigger]
-            end = time.monotonic() + 0.25
-            while _down(vk) and time.monotonic() < end:     # wait for the trigger key to come back up
-                time.sleep(0.005)
-            time.sleep(0.02)                                 # and for the app to take the last letter
+            self._wait_up(trigger)
+            if names:                                       # the shortcut stays on screen until the box is filled
+                self._ask(shortcut, names, sid, text, trigger, hwnd, shortcut, typed)
+                continue
+            self._type(sid, text, trigger, hwnd, shortcut, typed, seen)
+
+    def _wait_up(self, trigger):
+        vk = {"space": VK_SPACE, "tab": VK_TAB, "enter": VK_RETURN}.get(trigger)
+        end = time.monotonic() + 0.25
+        while vk and _down(vk) and time.monotonic() < end:   # wait for the trigger key to come back up
+            time.sleep(0.005)
+
+    def _ask(self, title, names, *job):
+        def done(values):                                    # called on the box's thread
+            if values is not None:                           # cancelled: leave everything as it is
+                self._jobs.put(("filled", *job, values))
+        self.ask(title, names, job[3], done)
+
+    def _type(self, sid, text, trigger, hwnd, shortcut, typed, seen, values=None):
+        """Erases the shortcut (none for quick search) and types the snippet."""
+        text, back = plan(text, trigger, read_clipboard() if CLIPBOARD in text else "", values)
+        events = keystrokes(text)
+        ok = True
+        if shortcut:
+            time.sleep(0.02)                                 # let the app take the last letter
             ok = send(keystrokes("", backspaces=len(shortcut)), chunk=2, pause=0.012)   # one Backspace at a time
             ok = ok == 2 * len(shortcut)
             time.sleep(0.03)                      # let the app finish deleting before the text arrives
-            ok = ok and send(events) == len(events)
-            if ok and back:
-                time.sleep(0.03)
-                ok = send(taps(VK_LEFT, back), chunk=2, pause=0.012) == 2 * back
-            if ok and self._seen == seen:                  # nothing typed meanwhile: Backspace may undo it
-                self._undo = (hwnd, typed, steps(text) - back, back)
-            self.on_expanded(sid, ok)
+        ok = ok and send(events) == len(events)
+        if ok and back:
+            time.sleep(0.03)
+            ok = send(taps(VK_LEFT, back), chunk=2, pause=0.012) == 2 * back
+        if ok and typed and self._seen == seen:              # nothing typed meanwhile: Backspace may undo it
+            self._undo = (hwnd, typed, steps(text) - back, back)
+        self.on_expanded(sid, ok)
 
-    def _insert(self, sid, hwnd, uia):
+    def _settle(self, hwnd, uia):
+        """Waits for the app to be back in front; False (with a beep) if nothing may be typed there."""
         end = time.monotonic() + 0.8
         while (user32.GetForegroundWindow() != hwnd or any(map(_down, (VK_CONTROL, VK_MENU, VK_SHIFT, VK_RETURN)))) \
                 and time.monotonic() < end:
             time.sleep(0.01)
         time.sleep(0.08)                                   # let the app put the caret back
-        text = self.resolve(sid, None)
-        if (text is None or user32.GetForegroundWindow() != hwnd or not self._window_ok(hwnd)
+        if (user32.GetForegroundWindow() != hwnd or not self._window_ok(hwnd)
                 or classic_password_box(hwnd) or (uia and uia.is_password())):
             user32.MessageBeep(0x30)                       # same places as typing: never forced in
-            self.on_expanded(sid, False)
-            return
-        text, back = plan(text, "insert", read_clipboard() if CLIPBOARD in text else "")
-        events = keystrokes(text)
-        ok = send(events) == len(events)
-        if ok and back:
-            time.sleep(0.03)
-            ok = send(taps(VK_LEFT, back), chunk=2, pause=0.012) == 2 * back
-        self.on_expanded(sid, ok)
+            return False
+        return True
+
+    def _filled(self, sid, text, trigger, hwnd, shortcut, typed, values, uia):
+        if not self._settle(hwnd, uia):
+            return self.on_expanded(sid, False)
+        self._type(sid, text, trigger, hwnd, shortcut, typed, self._seen, values)
+
+    def _insert(self, sid, hwnd, uia):
+        text = self.resolve(sid, None) if self._settle(hwnd, uia) else None
+        names = ask_fields(text) if text is not None else []
+        if text is None or (names and not self.ask):
+            return self.on_expanded(sid, False)
+        if names:
+            return self._ask("Fill in", names, sid, text, "insert", hwnd, "", "")
+        self._type(sid, text, "insert", hwnd, "", "", self._seen)

@@ -472,6 +472,92 @@ class NewTokensAndSearch(unittest.TestCase):
             self.assertEqual(bool(sent), not password)
 
 
+class FillIns(unittest.TestCase):
+    def test_names_and_values(self):
+        text = "Dear {ask:Name}, {ask: Amount } for {ask:Name}."
+        self.assertEqual(expander.ask_fields(text), ["Name", "Amount"])
+        self.assertEqual(expander.ask_fields("{ask:} {ask:  } plain"), [])
+        self.assertEqual(len(expander.ask_fields("".join(f"{{ask:f{i}}}" for i in range(14)))), 10)
+        self.assertEqual(expander.plan(text, "space", "", {"Name": "{clipboard}", "Amount": "5"}),
+                         ("Dear {clipboard}, 5 for {clipboard}. ", 0))          # typed as entered
+        self.assertEqual(expander.plan("{ask:N}{cursor}!{clipboard}", "space", "{ask:N}", {"N": "a{cursor}"}),
+                         ("a{cursor}!{ask:N}", 8))
+        self.assertEqual(expander.match_case("{ask:name} paid", "/PAID"), "{ask:name} PAID")
+        self.assertEqual(expander.match_case("{ask:name} paid", "/Paid"), "{ask:name} Paid")
+
+    def test_form_keys(self):
+        f = quick.Form("/x", ["A", "B"], paste=lambda: "copied\nsecond line")
+        for ch in "hi\x1b":
+            f.char(ch)
+        self.assertIsNone(f.key(quick.VK_RETURN))                    # on to the next field
+        f.char("\x16")
+        f.key(quick.VK_BACK)
+        self.assertEqual(f.answers(), {"A": "hi", "B": "copie"})
+        f.key(quick.VK_UP)
+        self.assertEqual(f.sel, 0)
+        f.key(quick.VK_TAB)
+        self.assertEqual(f.key(quick.VK_RETURN), "pick")
+        self.assertEqual(f.key(quick.VK_ESCAPE), "close")
+
+    def test_box_cancels_when_another_window_is_in_front(self):
+        got = []
+        desk = quick.Desk(lambda q: [], lambda: None, lambda *a: None)
+        desk._model, desk._done, desk._hwnd, desk._target = quick.Form("/x", ["A"]), got.append, 5, 7
+        with mock.patch.object(quick.u, "GetForegroundWindow", return_value=5),              mock.patch.object(quick.u, "DestroyWindow"), mock.patch.object(quick.u, "DefWindowProcW", return_value=0):
+            desk._wndproc(5, 0x0113, 1, 0)
+        self.assertEqual((got, desk._hwnd), ([], 5))                 # still in front: stays open
+        with mock.patch.object(quick.u, "GetForegroundWindow", return_value=7),              mock.patch.object(quick.u, "DestroyWindow"):
+            desk._wndproc(5, 0x0113, 1, 0)
+        self.assertEqual((got, desk._hwnd), ([None], None))
+
+    def run_worker(self, answer, *jobs):
+        asked, sent, done = [], [], []
+        x = expander.Expander(lambda i, typed: "Hi {ask:Name}.", lambda i, ok: done.append(ok))
+        x.check_password = False
+
+        def ask(title, names, hwnd, finish):
+            asked.append((title, names, list(sent)))
+            finish(answer)
+            x._jobs.put(None)
+
+        x.ask = ask
+        for j in jobs:
+            x._jobs.put(j)
+        if answer is None:
+            x._jobs.put(None)
+        with mock.patch.object(expander.user32, "GetForegroundWindow", return_value=7), \
+             mock.patch.object(expander.user32, "MessageBeep"), \
+             mock.patch.object(expander, "_down", return_value=False), \
+             mock.patch.object(expander.time, "sleep"), \
+             mock.patch.object(expander, "classic_password_box", return_value=False), \
+             mock.patch.object(expander, "_UIA", return_value=None), \
+             mock.patch.object(x, "_window_ok", return_value=True), \
+             mock.patch.object(expander, "send", side_effect=lambda ev, **k: sent.append(ev) or len(ev)):
+            x._work()
+            if not x._jobs.empty():                                  # the "filled" job queued before the stop marker
+                x._jobs.put(None)
+                x._work()
+        return x, asked, sent, done
+
+    def test_shortcut_is_erased_only_after_the_box(self):
+        job = ("expand", ("/hi", "a"), "/hi", "space", 7, 0)
+        x, asked, sent, done = self.run_worker({"Name": "Sam"}, job)
+        self.assertEqual(asked, [("/hi", ["Name"], [])])             # nothing sent before asking
+        self.assertEqual(len(sent[0]), 2 * len("/hi"))               # then the Backspaces
+        self.assertEqual(len(sent[1]), 2 * len("Hi Sam. "))
+        self.assertEqual(done, [True])
+        self.assertEqual(x._undo, (7, "/hi", len("Hi Sam. "), 0))
+
+    def test_cancel_leaves_the_shortcut(self):
+        x, asked, sent, done = self.run_worker(None, ("expand", ("/hi", "a"), "/hi", "space", 7, 0))
+        self.assertEqual((len(asked), sent, done), (1, [], []))
+
+    def test_from_quick_search(self):
+        x, asked, sent, done = self.run_worker({"Name": "Sam"}, ("insert", "a", 7))
+        self.assertEqual([len(e) for e in sent], [2 * len("Hi Sam.")])       # nothing to erase
+        self.assertEqual((done, x._undo), ([True], None))
+
+
 class SafetyLists(unittest.TestCase):
     def test_skips(self):
         for exe in ("fenn.exe", "credentialuibroker.exe", "logonui.exe", "consent.exe"):

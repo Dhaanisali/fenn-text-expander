@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Text Expander for Fenn: Type less. Say it all. Screens for the snippet list, quick search, the editor, categories and settings.">
+  <img src="docs/banner.png" alt="Text Expander for Fenn: Type less. Say it all. Screens for the snippet list, quick search, the editor, the fill-in box and settings.">
 </p>
 
 <p align="center">
@@ -13,6 +13,7 @@
 - **Type less.** `/thanks`, press **Space**, and the full text appears in any app.
 - **Make it yours.** Your own multi-line snippets and categories, on top of 37 built-in ones.
 - **Quick search.** Forgot the code? **Ctrl+Alt+Shift+F**, find it, press Enter.
+- **Fill-in fields.** `Dear {ask:Name},` asks for the name as you expand.
 - **Smart snippets.** Your clipboard, a cursor position, today's date or next week's.
 - **Smart typing.** Matching capitals, Backspace to undo, and **Ctrl+Alt+Shift+P** to pause.
 - **Safe.** Skips password fields and password managers. Nothing you type is logged or sent.
@@ -30,7 +31,7 @@
     <td align="center">Quick search</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/page-editor.png" alt="New snippet editor using the cursor, clipboard and date math tokens"></td>
+    <td width="50%"><img src="docs/screenshots/page-editor.png" alt="New snippet editor using fill-in, clipboard and date math tokens"></td>
     <td width="50%"><img src="docs/screenshots/page-categories.png" alt="Categories screen with a switch for each group"></td>
   </tr>
   <tr>
@@ -39,11 +40,11 @@
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/page-settings.png" alt="Settings with hotkey switches, excluded apps, import and export"></td>
-    <td width="50%"></td>
+    <td width="50%"><img src="docs/screenshots/fill-in.png" alt="Fill-in box asking for a name, an amount and a due date"></td>
   </tr>
   <tr>
     <td align="center">Settings</td>
-    <td align="center"></td>
+    <td align="center">Fill-in fields</td>
   </tr>
 </table>
 
@@ -74,6 +75,7 @@ Nothing else to install: it runs on the Python that comes with Fenn.
 - **Usage history** keeps only how many times each snippet was used and which ones were used last, never the text
   around it.
 - `{clipboard}` reads your clipboard only while typing a snippet that contains it, and keeps no copy.
+- What you enter in a fill-in box is typed once and not saved.
 - No network code, no AI, no external services.
 
 <details>
@@ -122,6 +124,11 @@ moment you type the shortcut. For a one-off format, use `{date:%d.%m.%Y}`. To co
 The **Clipboard** button inserts `{clipboard}`, which types whatever you copied last. The clipboard is read only at
 that moment, and only for a snippet that has it.
 
+The **Fill-in** button inserts `{ask:Name}`. Change `Name` to whatever you want to be asked, such as `{ask:Amount}`.
+When you use the snippet, a small box asks for each one: **Enter** moves down and types the text after the last, **Esc**
+or clicking elsewhere cancels and leaves your shortcut as it was. The same name used twice is asked once. Ctrl+V pastes
+into a field. Up to 10 fields per snippet.
+
 The **Cursor** button inserts `{cursor}`: after the text is typed, the cursor goes back to that spot, so you can fill
 in a name or an amount. The preview shows it as `|`. With a cursor, the trigger Space isn't added at the end.
 
@@ -160,7 +167,7 @@ Nothing changes until you click Import. Besides its own exports, it reads a plai
 
 ### Measured (1.0.0, Fenn 0.7.0, Windows 11)
 
-Package size and file count are for 1.3.0.
+Package size and file count are for 1.4.0.
 
 | | |
 |---|---|
@@ -176,6 +183,7 @@ Package size and file count are for 1.3.0.
 - Fenn's text inputs are single-line, so the editor edits a snippet one line at a time.
 - Apps running as administrator don't get expansions (see above).
 - The two hotkeys can be switched off but not changed to other keys.
+- Fill-in fields take one line each. Clicking away from the box cancels it, so copy what you need first.
 - New lines are typed as Shift+Enter, so chat apps add a line instead of sending. A few apps treat Shift+Enter
   differently.
 
@@ -185,7 +193,7 @@ Package size and file count are for 1.3.0.
 & "$env:LOCALAPPDATA\Fenn\runtimes\python\python.exe" -m unittest discover -s tests -v
 ```
 
-There are 81 tests. They never install a hook or type anything. They cover:
+There are 87 tests. They never install a hook or type anything. They cover:
 
 - the shortcut matching and the keystrokes it would send;
 - the built-ins, the store, categories and dates;

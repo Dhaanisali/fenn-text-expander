@@ -28,7 +28,7 @@ import fenn
 import quick
 import store as st
 import views
-from expander import Expander, match_case
+from expander import Expander, match_case, read_clipboard
 
 IDLE_TRIM_S = 60
 FILES = ("main.py", "views.py", "store.py", "expander.py", "quick.py", "fenn.py", "plugin.toml")
@@ -299,11 +299,11 @@ class Controller:
             d["lines"].pop(int(arg))
 
     def ev_tok(self, arg, kind, val):
-        if self.draft and arg in ("date", "time", "datetime", "cursor", "clipboard"):
+        if self.draft and arg in ("date", "time", "datetime", "cursor", "clipboard", "ask"):
             ln = self.draft["lines"]
             if arg == "cursor" and any("{cursor}" in x for x in ln):
                 return                                     # one caret position per snippet
-            ln[-1] = (ln[-1] + (" " if ln[-1] and not ln[-1].endswith(" ") else "") + "{" + arg + "}")
+            ln[-1] = (ln[-1] + (" " if ln[-1] and not ln[-1].endswith(" ") else "") + "{" + ("ask:Name" if arg == "ask" else arg) + "}")
 
     def ev_dcat(self, arg, kind, val):
         i = val.get("index", 0) if isinstance(val, dict) else 0
@@ -689,7 +689,8 @@ def main():
     app.on_message("hotkey")(lambda m: app.show())
     app.on_message("shutdown")(c.shutdown)
     app.every(1.0, c.tick)
-    desk = quick.Desk(c.find, lambda: app._inbox.put({"type": "pause"}), c.expander.insert, log=app.log)
+    desk = quick.Desk(c.find, lambda: app._inbox.put({"type": "pause"}), c.expander.insert, log=app.log, paste=read_clipboard)
+    c.expander.ask = desk.ask
     desk.start()
     c.desk = desk                                # apply() registers the switched-on hotkeys
     c.apply()
