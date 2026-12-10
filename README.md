@@ -54,11 +54,17 @@
 
 ## Install
 
+**From the marketplace:** open [Text Expander on fenn.click](https://fenn.click/plugins/text-expander), press
+**Install in Fenn**, then **Install** in Fenn. Open the notch and click the **Text Expander** tile.
+
+**By hand:**
+
 1. Download the ZIP from the [latest release](https://github.com/Dhaanisali/fenn-text-expander/releases/latest).
 2. Extract it and copy the `text-expander` folder into `%APPDATA%\Fenn\plugins\`.
 3. Fenn loads it within a few seconds. Open the notch and click the **Text Expander** tile.
 
-To update, copy the new files over the old ones. The plugin restarts itself, and your snippets are kept.
+To update a copy installed by hand, copy the new files over the old ones. The plugin restarts itself, and your snippets
+are kept.
 Nothing else to install: it runs on the Python that comes with Fenn.
 
 ## Privacy
