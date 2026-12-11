@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 (2026-12-11)
+
+- **Fixed:** on some PCs the fill-in box closed the moment it opened, so `{ask:Name}` snippets never asked anything.
+  The box now takes focus back if Windows moves it away in the first moments; after that it still closes when
+  you switch to another window.
+
 ## 1.4.0 (2026-12-09)
 
 - **Fill-in fields:** `{ask:Name}` in a snippet opens a small box and types what you enter. New **Fill-in** button
