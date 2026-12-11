@@ -9,12 +9,14 @@ it has to take the keyboard and then hand it back to the app underneath.
 
 import ctypes
 import threading
+import time
 from ctypes import wintypes
 
 IS_WINDOWS = hasattr(ctypes, "WinDLL")
 HOTKEYS = {1: ("pause", "P", "Ctrl+Alt+Shift+P"), 2: ("search", "F", "Ctrl+Alt+Shift+F")}
 ROWS = 7
 WIDTH, FIELD, ROW, FOOT = 520, 52, 46, 28               # points at 100% scaling
+GRACE = 0.8                                             # seconds after opening in which losing focus doesn't close a box
 
 VK_BACK, VK_TAB, VK_RETURN, VK_ESCAPE, VK_UP, VK_DOWN = 0x08, 0x09, 0x0D, 0x1B, 0x26, 0x28
 
@@ -154,6 +156,7 @@ class Desk:
         self.failed = []                    # hotkeys another program already has
         self._wanted, self._applied = set(), threading.Event()
         self._tid = self._hwnd = self._target = self._picker = None
+        self._opened = 0.0
         self._scale = 1.0
 
     def start(self):
@@ -245,6 +248,7 @@ class Desk:
 
     def _show(self, model, target):
         self._model, self._target = model, target
+        self._opened = time.monotonic()                   # before the window exists: its first focus change counts too
         info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
         u.GetMonitorInfoW(u.MonitorFromWindow(self._target, 2), ctypes.byref(info))
         work = info.rcWork
@@ -326,6 +330,10 @@ class Desk:
                         self._close(True)
                 return 0
             if (msg == 0x0006 and (wp & 0xFFFF) == 0) or (msg == 0x0113 and u.GetForegroundWindow() != hwnd):   # left
+                if time.monotonic() - self._opened < GRACE:     # something grabbed focus as we opened: take it back
+                    if msg == 0x0113:
+                        self._focus(hwnd)
+                    return 0
                 self._hwnd = None
                 u.DestroyWindow(hwnd)
                 self._finish(False, self._target)
