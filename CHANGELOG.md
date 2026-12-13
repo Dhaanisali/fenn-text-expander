@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2 (2026-12-14)
 
 - Ported Text Expander to a native Windows x64 Rust executable. Existing settings, snippets, and categories carry over.
 - Fixed Backspace undo and sped up long expansions in compatible Windows edit controls.
