@@ -21,7 +21,7 @@
 - **Smart snippets.** Your clipboard, a cursor position, today's date or next week's.
 - **Smart typing.** Matching capitals, Backspace to undo, and **Ctrl+Alt+Shift+P** to pause.
 - **Safe.** Skips password fields and password managers. Nothing you type is logged or sent.
-- **Tiny and light.** About 150 KB, no dependencies.
+- **Native Windows x64 build.** Runs without a separate language runtime.
 
 ## A quick look
 
@@ -63,9 +63,7 @@
 2. Extract it and copy the `text-expander` folder into `%APPDATA%\Fenn\plugins\`.
 3. Fenn loads it within a few seconds. Open the notch and click the **Text Expander** tile.
 
-To update a copy installed by hand, copy the new files over the old ones. The plugin restarts itself, and your snippets
-are kept.
-Nothing else to install: it runs on the Python that comes with Fenn.
+To update the Rust build by hand, close Fenn, replace the executable and manifest, then reopen Fenn. Your snippets are kept.
 
 ## Privacy
 
@@ -175,7 +173,7 @@ one of these:
 Nothing changes until you click Import. Besides its own exports, it reads a plain list of snippets or a simple
 `{"/ty": "Thank you"}` map.
 
-### Measured (1.0.0, Fenn 0.7.0, Windows 11)
+### Measurements from the previous Python version
 
 Package size and file count are for 1.4.0.
 
@@ -194,10 +192,15 @@ Package size and file count are for 1.4.0.
 - Apps running as administrator don't get expansions (see above).
 - The two hotkeys can be switched off but not changed to other keys.
 - Fill-in fields take one line each. Clicking away from the box cancels it, so copy what you need first.
-- New lines are typed as Shift+Enter, so chat apps add a line instead of sending. A few apps treat Shift+Enter
-  differently.
+- When expansion uses keystrokes, new lines are typed as Shift+Enter. A few apps handle this shortcut differently.
 
 ### Tests
+
+Build the native executable from a Windows Rust toolchain with `cargo build --locked --release`.
+Run the Rust tests with `cargo test --locked`. To include the Python view comparison, set
+`FENN_TEST_PYTHON` to Fenn's bundled `python.exe` and run `cargo test --locked -- --include-ignored`.
+
+The Python baseline tests can still be run with Fenn's bundled runtime.
 
 ```powershell
 & "$env:LOCALAPPDATA\Fenn\runtimes\python\python.exe" -m unittest discover -s tests -v

@@ -1,0 +1,493 @@
+{
+  "categories": [
+    {
+      "id": "everyday",
+      "name": "Everyday Communication",
+      "enabled": true
+    },
+    {
+      "id": "business",
+      "name": "Business & Professional",
+      "enabled": true
+    },
+    {
+      "id": "developer",
+      "name": "Developer",
+      "enabled": true
+    },
+    {
+      "id": "special",
+      "name": "Special Characters",
+      "enabled": true
+    },
+    {
+      "id": "custom",
+      "name": "My Custom Snippets",
+      "enabled": true
+    }
+  ],
+  "snippets": [
+    {
+      "id": "b:hello",
+      "name": "Hello",
+      "shortcut": "/hello",
+      "text": "Hello! How are you?",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:hi",
+      "name": "Hi",
+      "shortcut": "/hi",
+      "text": "Hi there!",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:thanks",
+      "name": "Thanks",
+      "shortcut": "/thanks",
+      "text": "Thank you so much!",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:welcome",
+      "name": "You're welcome",
+      "shortcut": "/welcome",
+      "text": "You're welcome!",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:sorry",
+      "name": "Sorry",
+      "shortcut": "/sorry",
+      "text": "Sorry for the inconvenience.",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:brb",
+      "name": "Be right back",
+      "shortcut": "/brb",
+      "text": "Be right back.",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:omw",
+      "name": "On my way",
+      "shortcut": "/omw",
+      "text": "On my way!",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:np",
+      "name": "No problem",
+      "shortcut": "/np",
+      "text": "No problem!",
+      "category": "everyday",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:date",
+      "name": "Today's date",
+      "shortcut": "/date",
+      "text": "{date}",
+      "category": "everyday",
+      "description": "The date when you type it, in your date format",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:time",
+      "name": "Current time",
+      "shortcut": "/time",
+      "text": "{time}",
+      "category": "everyday",
+      "description": "The time when you type it, in your time format",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:datetime",
+      "name": "Date and time",
+      "shortcut": "/datetime",
+      "text": "{datetime}",
+      "category": "everyday",
+      "description": "Date and time when you type it",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:email",
+      "name": "My email",
+      "shortcut": "/email",
+      "text": "",
+      "category": "business",
+      "description": "Your email address",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": true
+    },
+    {
+      "id": "b:phone",
+      "name": "My phone",
+      "shortcut": "/phone",
+      "text": "",
+      "category": "business",
+      "description": "Your phone number",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": true
+    },
+    {
+      "id": "b:address",
+      "name": "My address",
+      "shortcut": "/address",
+      "text": "",
+      "category": "business",
+      "description": "Your postal address",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": true
+    },
+    {
+      "id": "b:sign",
+      "name": "My signature",
+      "shortcut": "/sign",
+      "text": "",
+      "category": "business",
+      "description": "Your email signature",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": true
+    },
+    {
+      "id": "b:regards",
+      "name": "Best regards",
+      "shortcut": "/regards",
+      "text": "Best regards,",
+      "category": "business",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:followup",
+      "name": "Follow-up",
+      "shortcut": "/followup",
+      "text": "I'm following up on my previous message. Please let me know if there are any updates.",
+      "category": "business",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:invoice",
+      "name": "Invoice attached",
+      "shortcut": "/invoice",
+      "text": "Please find the attached invoice for your reference. Let me know if you have any questions.",
+      "category": "business",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:payment",
+      "name": "Payment reminder",
+      "shortcut": "/payment",
+      "text": "This is a friendly reminder that the payment is due. Please let me know once it has been processed.",
+      "category": "business",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:meeting",
+      "name": "Meeting request",
+      "shortcut": "/meeting",
+      "text": "Could we schedule a meeting to discuss this further? Please share a time that works for you.",
+      "category": "business",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:console",
+      "name": "console.log",
+      "shortcut": "/console",
+      "text": "console.log()",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:arrow",
+      "name": "Arrow",
+      "shortcut": "/arrow",
+      "text": "=>",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:fn",
+      "name": "Function",
+      "shortcut": "/fn",
+      "text": "function () {}",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:todo",
+      "name": "TODO comment",
+      "shortcut": "/todo",
+      "text": "// TODO:",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:fixme",
+      "name": "FIXME comment",
+      "shortcut": "/fixme",
+      "text": "// FIXME:",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:gitstatus",
+      "name": "git status",
+      "shortcut": "/gitstatus",
+      "text": "git status",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:gitpull",
+      "name": "git pull",
+      "shortcut": "/gitpull",
+      "text": "git pull",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:npmdev",
+      "name": "npm run dev",
+      "shortcut": "/npmdev",
+      "text": "npm run dev",
+      "category": "developer",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:copy",
+      "name": "Copyright",
+      "shortcut": "/copy",
+      "text": "©",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:reg",
+      "name": "Registered",
+      "shortcut": "/reg",
+      "text": "®",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:tm",
+      "name": "Trademark",
+      "shortcut": "/tm",
+      "text": "™",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:check",
+      "name": "Check mark",
+      "shortcut": "/check",
+      "text": "✓",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:cross",
+      "name": "Cross",
+      "shortcut": "/cross",
+      "text": "✕",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:arrowright",
+      "name": "Right arrow",
+      "shortcut": "/arrowright",
+      "text": "→",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:degree",
+      "name": "Degree",
+      "shortcut": "/degree",
+      "text": "°",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:rupee",
+      "name": "Rupee",
+      "shortcut": "/rupee",
+      "text": "₹",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    },
+    {
+      "id": "b:bullet",
+      "name": "Bullet",
+      "shortcut": "/bullet",
+      "text": "•",
+      "category": "special",
+      "description": "",
+      "enabled": true,
+      "pinned": false,
+      "builtin": true,
+      "personal": false
+    }
+  ],
+  "settings": {
+    "enabled": true,
+    "start_on": true,
+    "triggers": [
+      "space"
+    ],
+    "date_format": "%d/%m/%Y",
+    "time_format": "%I:%M %p",
+    "excluded": [],
+    "hotkey_search": true,
+    "hotkey_pause": true
+  },
+  "usage": {
+    "counts": {},
+    "last": {},
+    "recent": [],
+    "total": 0
+  }
+}

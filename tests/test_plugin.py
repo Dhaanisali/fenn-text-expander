@@ -148,7 +148,7 @@ class Package(unittest.TestCase):
         self.assertLessEqual(set(m), ALLOWED_KEYS)
         for k in ("id", "name", "run", "size", "mode"):
             self.assertIn(k, m)
-        self.assertEqual(m["run"], ["python", "main.py"])
+        self.assertEqual(m["run"], ["./fenn-text-expander.exe"])
         self.assertEqual(m["mode"], "live")
 
     def test_small(self):

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Ported Text Expander to a native Windows x64 Rust executable. Existing settings, snippets, and categories carry over.
+- Fixed Backspace undo and sped up long expansions in compatible Windows edit controls.
+- Redesigned the 2×1 and 2×2 notch tiles and fixed clipping when Fenn reports fractional slot dimensions.
+
 ## 1.4.1 (2026-12-11)
 
 - **Fixed:** on some PCs the fill-in box closed the moment it opened, so `{ask:Name}` snippets never asked anything.
