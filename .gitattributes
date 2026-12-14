@@ -1,0 +1,8 @@
+# Keep the Python baseline available for compatibility testing.
+/expander.py linguist-detectable=false
+/fenn.py linguist-detectable=false
+/main.py linguist-detectable=false
+/quick.py linguist-detectable=false
+/store.py linguist-detectable=false
+/views.py linguist-detectable=false
+/tests/test_plugin.py linguist-detectable=false
